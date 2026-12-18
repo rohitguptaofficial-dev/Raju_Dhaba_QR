@@ -1,0 +1,187 @@
+<app-admin-navbar></app-admin-navbar>
+
+<div class="reviews-page">
+  <div class="container py-4">
+    <div class="page-head">
+      <div class="head-copy">
+        <p class="eyebrow">Admin / Feedback</p>
+        <h1 class="title">Ratings &amp; Reviews</h1>
+        <p class="subtitle">See what customers said about each dish and manage feedback.</p>
+      </div>
+      <button type="button" class="refresh-btn" (click)="load()" [disabled]="loading">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A8 8 0 1 0 20 12h-2a6 6 0 1 1-1.76-4.24L13 11h7V4l-2.35 2.35Z" /></svg>
+        <span>{{ loading ? 'Refreshing...' : 'Refresh' }}</span>
+      </button>
+    </div>
+
+    <div class="stats-grid">
+      <article class="stat-card">
+        <span class="stat-label">Total reviews</span>
+        <strong class="stat-value">{{ reviews.length }}</strong>
+        <span class="stat-foot">Across all dishes</span>
+      </article>
+      <article class="stat-card accent">
+        <span class="stat-label">Average rating</span>
+        <div class="stat-rating">
+          <strong class="stat-value">{{ averageRating | number:'1.1-1' }}</strong>
+          <app-star-rating [value]="averageRating" size="sm" label="Average rating"></app-star-rating>
+        </div>
+        <span class="stat-foot">Out of 5 stars</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Five-star reviews</span>
+        <strong class="stat-value">{{ fiveStarCount }}</strong>
+        <span class="stat-foot">{{ fiveStarPercent }}% of all feedback</span>
+      </article>
+    </div>
+
+    <section class="filter-card">
+      <div class="filter-top">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2a8 8 0 1 0 4.9 14.32l5.39 5.39 1.42-1.42-5.39-5.39A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z" /></svg>
+          <input
+            id="reviewSearch"
+            type="search"
+            class="search-input"
+            [(ngModel)]="search"
+            placeholder="Search dish, customer or review..."
+            aria-label="Search reviews" />
+          <button type="button" class="clear-search" *ngIf="search" (click)="search = ''" aria-label="Clear search">&times;</button>
+        </div>
+        <div class="filter-meta">
+          <span class="results-note">Showing <strong>{{ filtered.length }}</strong> of {{ reviews.length }}</span>
+          <button type="button" class="clear-filter" *ngIf="hasFilters" (click)="clearFilters()">Clear filters</button>
+        </div>
+      </div>
+
+      <div class="rating-filters" role="group" aria-label="Filter by rating">
+        <button type="button" class="filter-chip" [class.active]="ratingFilter === 0" [attr.aria-pressed]="ratingFilter === 0" (click)="ratingFilter = 0">
+          <span>All</span>
+          <span class="chip-count">{{ reviews.length }}</span>
+        </button>
+        <button
+          type="button"
+          class="filter-chip"
+          *ngFor="let star of ratingFilters"
+          [class.active]="ratingFilter === star"
+          [attr.aria-pressed]="ratingFilter === star"
+          (click)="ratingFilter = star">
+          <span>{{ star }} <span class="chip-star">&#9733;</span></span>
+          <span class="chip-count">{{ ratingCount(star) }}</span>
+        </button>
+      </div>
+    </section>
+
+    <div *ngIf="error" class="error-banner" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2Zm1 14h-2v2h2v-2Zm0-7h-2v5h2V9Z" /></svg>
+      <span>{{ error }}</span>
+    </div>
+
+    <div *ngIf="loading" class="state-card">
+      <span class="loader" aria-hidden="true"></span>
+      <strong>Loading reviews...</strong>
+      <span>Gathering the latest customer feedback.</span>
+    </div>
+
+    <div *ngIf="!loading && !error && reviews.length === 0" class="state-card empty-state">
+      <span class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm2 4v2h12V8H6Zm0 4v2h8v-2H6Z" /></svg>
+      </span>
+      <strong>No reviews yet</strong>
+      <span>Customer feedback will appear here after orders are rated.</span>
+    </div>
+
+    <div *ngIf="!loading && !error && reviews.length > 0 && filtered.length === 0" class="state-card empty-state">
+      <span class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.32l5.39 5.39 1.42-1.42-5.39-5.39A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z" /></svg>
+      </span>
+      <strong>No matching reviews</strong>
+      <span>Try a different search term or rating filter.</span>
+      <button type="button" class="clear-filter" (click)="clearFilters()">Clear filters</button>
+    </div>
+
+    <section class="reviews-card" *ngIf="!loading && !error && filtered.length > 0">
+      <div class="card-heading">
+        <div>
+          <h2>Customer feedback</h2>
+          <p>Newest reviews first</p>
+        </div>
+        <span class="live-pill"><span class="pulse" aria-hidden="true"></span> Live</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="reviews-table">
+          <thead>
+            <tr>
+              <th>Dish</th>
+              <th>Customer</th>
+              <th>Rating</th>
+              <th>Review</th>
+              <th>Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of filtered; trackBy: trackById" [class.removing]="isDeleting(r._id)">
+              <td data-label="Dish">
+                <div class="dish-cell">
+                  <span class="dish-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M11 2h2v8.2a5 5 0 0 1 4 4.9V21h-2v-5.9a3 3 0 0 0-3-3h-.5V2Zm-3.5 0H6v9.2a5 5 0 0 0-4 4.9V21h2v-4.9a3 3 0 0 1 3-3h.5V2Z" /></svg>
+                  </span>
+                  <div>
+                    <strong>{{ itemName(r) }}</strong>
+                    <small>Order #{{ shortOrder(r) }}</small>
+                  </div>
+                </div>
+              </td>
+              <td data-label="Customer">
+                <div class="customer-cell">
+                  <span class="avatar" aria-hidden="true">{{ initial(r.customerName) }}</span>
+                  <span>{{ r.customerName }}</span>
+                </div>
+              </td>
+              <td data-label="Rating">
+                <div class="rating-cell">
+                  <app-star-rating [value]="r.rating" size="sm" [label]="r.rating + ' out of 5 stars'"></app-star-rating>
+                  <span class="rating-badge" [ngClass]="ratingClass(r.rating)">{{ r.rating }}/5</span>
+                </div>
+              </td>
+              <td data-label="Review">
+                <p class="review-text">{{ r.comment || 'No written review' }}</p>
+              </td>
+              <td data-label="Date">
+                <div class="date-cell">
+                  <span>{{ r.createdAt | date:'dd MMM yyyy' }}</span>
+                  <small>{{ r.createdAt | date:'hh:mm a' }}</small>
+                </div>
+              </td>
+              <td data-label="Action">
+                <button type="button" class="delete-btn" (click)="requestDelete(r)" [disabled]="isDeleting(r._id)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm4 2v8h2v-8h-2Zm4 0v8h2v-8h-2Z" /></svg>
+                  <span>{{ isDeleting(r._id) ? 'Deleting...' : 'Delete' }}</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="confirm-overlay" *ngIf="pendingDelete as target" (click)="cancelDelete()">
+  <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" (click)="$event.stopPropagation()">
+    <span class="confirm-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm4 2v8h2v-8h-2Zm4 0v8h2v-8h-2Z" /></svg>
+    </span>
+    <h2 id="confirmTitle">Delete this review?</h2>
+    <p>
+      The review for <strong>{{ itemName(target) }}</strong> by <strong>{{ target.customerName }}</strong>
+      will be removed permanently.
+    </p>
+    <div class="confirm-actions">
+      <button type="button" class="cancel-btn" (click)="cancelDelete()">Keep review</button>
+      <button type="button" class="confirm-btn" (click)="confirmDelete()">Delete review</button>
+    </div>
+  </section>
+</div>

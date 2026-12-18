@@ -1,0 +1,103 @@
+<div class="dialog-overlay" [class.closing]="closing" (click)="close()">
+  <section
+    class="review-dialog"
+    [class.closing]="closing"
+    [class.create-mode]="mode === 'create'"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="title || 'Reviews'"
+    (click)="$event.stopPropagation()">
+
+    <header class="dialog-head">
+      <div class="head-copy">
+        <p class="dialog-kicker">{{ mode === 'create' ? 'Your rating' : 'What people say' }}</p>
+        <h2 class="dialog-title">{{ title }}</h2>
+        <p class="dialog-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+      </div>
+      <button type="button" class="dialog-close" (click)="close()" aria-label="Close dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3 1.4 1.4Z" /></svg>
+      </button>
+    </header>
+
+    <ng-container *ngIf="mode === 'view'; else createForm">
+      <div class="score-strip">
+        <app-star-rating [value]="averageRating" size="md"></app-star-rating>
+        <span class="score-value">{{ averageRating | number:'1.1-1' }}</span>
+        <span class="score-count">{{ reviewCount }} {{ reviewCount === 1 ? 'review' : 'reviews' }}</span>
+      </div>
+
+      <div class="dialog-body">
+        <div class="dialog-loading" *ngIf="loading">
+          <span class="loader" aria-hidden="true"></span>
+          Loading reviews...
+        </div>
+
+        <div class="dialog-empty" *ngIf="!loading && reviews.length === 0">
+          <span class="empty-star" aria-hidden="true">&#9733;</span>
+          <strong>No reviews yet</strong>
+          <span>Be the first to share your experience after ordering.</span>
+        </div>
+
+        <article class="review-entry" *ngFor="let review of reviews; trackBy: trackByReview">
+          <div class="entry-top">
+            <span class="entry-avatar" aria-hidden="true">{{ initials(review.customerName) }}</span>
+            <div class="entry-identity">
+              <strong>{{ review.customerName }}</strong>
+              <span *ngIf="review.createdAt">{{ review.createdAt | date:'dd MMM yyyy' }}</span>
+            </div>
+            <app-star-rating [value]="review.rating" size="sm"></app-star-rating>
+          </div>
+          <p class="entry-comment" *ngIf="review.comment">{{ review.comment }}</p>
+        </article>
+      </div>
+
+      <footer class="dialog-foot">Reviews are from customers who ordered this dish.</footer>
+    </ng-container>
+
+    <ng-template #createForm>
+      <div class="dialog-body create-body">
+        <div class="success-state" *ngIf="done; else ratingForm">
+          <span class="success-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m9 16.2-4.2-4.2-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z" /></svg>
+          </span>
+          <strong>Thanks for the review!</strong>
+          <span>Your rating helps other food lovers.</span>
+        </div>
+
+        <ng-template #ratingForm>
+          <div class="rating-prompt">
+            <app-star-rating
+              [value]="rating"
+              [interactive]="true"
+              [disabled]="submitting"
+              size="lg"
+              (valueChange)="setRating($event)"></app-star-rating>
+            <span class="rating-caption" [class.active]="rating > 0">{{ ratingLabel }}</span>
+          </div>
+
+          <label class="comment-label" for="review-comment">Anything you'd like to add?</label>
+          <textarea
+            id="review-comment"
+            class="comment-input"
+            rows="3"
+            maxlength="500"
+            placeholder="Tell us about the taste, portion, or service..."
+            [(ngModel)]="comment"
+            [disabled]="submitting"></textarea>
+          <span class="comment-counter">{{ comment.length }}/500</span>
+
+          <p class="form-error" *ngIf="formError || error" role="alert">{{ formError || error }}</p>
+
+          <button
+            type="button"
+            class="submit-review"
+            (click)="submitReview()"
+            [disabled]="submitting">
+            <span class="loader small" *ngIf="submitting" aria-hidden="true"></span>
+            {{ submitting ? 'Submitting...' : 'Submit review' }}
+          </button>
+        </ng-template>
+      </div>
+    </ng-template>
+  </section>
+</div>

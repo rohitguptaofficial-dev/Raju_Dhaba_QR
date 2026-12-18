@@ -1,0 +1,160 @@
+<app-admin-navbar></app-admin-navbar>
+<div class="orders-page">
+  <div class="container py-4">
+    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+      <div>
+        <p class="eyebrow mb-1">Admin</p>
+        <h1 class="title mb-1">Order Management</h1>
+        <p class="subtitle mb-0">Track orders, review items, and update status quickly.</p>
+      </div>
+      <button type="button" class="btn btn-refresh" (click)="loadOrders()" [disabled]="loading">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="vertical-align:-2px"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+        <span>Refresh</span>
+      </button>
+    </div>
+
+    <div class="row g-3 mb-3" *ngIf="!loading">
+      <div class="col-6 col-lg-3">
+        <div class="summary-card">
+          <div class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6h15l-1.5 9h-13z"></path><circle cx="9" cy="20" r="1.5"></circle><circle cx="18" cy="20" r="1.5"></circle></svg></div>
+          <div><p class="summary-label mb-0">Total Orders</p><p class="summary-value mb-0">{{ orders.length }}</p></div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="summary-card">
+          <div class="summary-icon warn" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 3"></path></svg></div>
+          <div><p class="summary-label mb-0">Pending</p><p class="summary-value mb-0">{{ countBy('Pending') }}</p></div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="summary-card">
+          <div class="summary-icon info" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4"></path><path d="M12 18v4"></path><path d="M4.93 4.93l2.83 2.83"></path><path d="M16.24 16.24l2.83 2.83"></path><path d="M2 12h4"></path><path d="M18 12h4"></path></svg></div>
+          <div><p class="summary-label mb-0">Preparing</p><p class="summary-value mb-0">{{ countBy('Preparing') }}</p></div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="summary-card">
+          <div class="summary-icon ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></div>
+          <div><p class="summary-label mb-0">Completed</p><p class="summary-value mb-0">{{ countBy('Completed') }}</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-card mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-4 col-lg-3">
+          <label class="form-label mb-1" for="tableSearch">Search by table / order ID</label>
+          <input id="tableSearch" type="text" class="form-control" [(ngModel)]="searchTable" placeholder="e.g. 2 or order id" />
+        </div>
+        <div class="col-12 col-md-4 col-lg-3">
+          <label class="form-label mb-1" for="customerSearch">Customer name / mobile</label>
+          <input id="customerSearch" type="text" class="form-control" [(ngModel)]="searchCustomer" (keyup.enter)="loadOrders()" placeholder="Name or phone" />
+        </div>
+        <div class="col-12 col-md-4 col-lg-2">
+          <label class="form-label mb-1" for="statusFilter">Status</label>
+          <select id="statusFilter" class="form-select" [(ngModel)]="statusFilter">
+            <option value="All">All statuses</option>
+            <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+          <button type="button" class="btn btn-refresh w-100" (click)="loadOrders()" [disabled]="loading">Search</button>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+          <button type="button" class="btn btn-clear w-100" (click)="clearFilters()">Clear</button>
+        </div>
+        <div class="col-12 col-lg-12 text-lg-end">
+          <div class="results-note">Showing {{ filteredOrders.length }} of {{ orders.length }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="error" class="alert alert-danger py-2">{{ error }}</div>
+    <div *ngIf="loading" class="status-card">Loading orders...</div>
+    <div *ngIf="!loading && !error && orders.length === 0" class="status-card">No orders found.</div>
+    <div *ngIf="!loading && !error && orders.length > 0 && filteredOrders.length === 0" class="status-card">No orders match the current filter.</div>
+
+    <div class="orders-card" *ngIf="!loading && filteredOrders.length > 0">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Table</th>
+              <th>Customer</th>
+              <th>Customer Order Items</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Update</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let order of filteredOrders; trackBy: trackByOrderId">
+              <td class="order-id">
+                <span class="id-label">Order ID</span>
+                <span class="id-text" [title]="order._id">#{{ order._id.slice(-8).toUpperCase() }}</span>
+                <div class="small text-muted mt-1">{{ order.invoiceNumber || ('RD-' + order._id.slice(-8).toUpperCase()) }}</div>
+                <div class="small text-muted">{{ order.createdAt | date:'dd MMM yyyy, hh:mm a' }}</div>
+              </td>
+              <td>
+                <span class="table-pill">Table {{ order.tableNumber }}</span>
+              </td>
+              <td class="customer-cell">
+                <div class="fw-semibold">{{ order.customerName || '-' }}</div>
+                <div class="small text-muted">{{ order.customerPhone ? ('+91 ' + order.customerPhone) : 'Phone not available' }}</div>
+              </td>
+              <td class="items-cell">
+                <ul class="items-list">
+                  <li *ngFor="let item of order.items" class="item-row">
+                    <span class="item-name">{{ item.name }}</span>
+                    <span class="item-meta">Qty {{ item.quantity }} <span class="dot">·</span> Rs. {{ item.price * item.quantity }}</span>
+                  </li>
+                </ul>
+                <div class="small text-muted mt-1">{{ order.items.length }} item(s)</div>
+              </td>
+              <td>
+                <div class="total-amount">Rs. {{ order.totalAmount }}</div>
+                <div class="small text-muted">Total amount</div>
+              </td>
+              <td>
+                <span class="status-badge" [ngClass]="statusClass(order.status)">{{ order.status }}</span>
+                <div class="updating mt-1" *ngIf="isUpdating(order._id)">Saving...</div>
+              </td>
+              <td class="update-cell">
+                <div class="status-actions">
+                  <button
+                    type="button"
+                    class="btn btn-action"
+                    *ngIf="nextStatus(order.status) as next"
+                    (click)="setStatus(order, next)"
+                    [disabled]="isUpdating(order._id)">
+                    Mark {{ next }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-action btn-cancel"
+                    *ngIf="order.status !== 'Completed' && order.status !== 'Cancelled'"
+                    (click)="setStatus(order, 'Cancelled')"
+                    [disabled]="isUpdating(order._id)">
+                    Cancel
+                  </button>
+                </div>
+                <div class="status-actions mt-2">
+                  <button type="button" class="btn btn-action" (click)="printInvoice(order)">Print</button>
+                  <button type="button" class="btn btn-action" (click)="downloadInvoice(order)">Download</button>
+                </div>
+                <select
+                  class="form-select form-select-sm status-select mt-2"
+                  [value]="order.status"
+                  (change)="onStatusChange(order, $event)"
+                  [disabled]="isUpdating(order._id)">
+                  <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+                </select>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

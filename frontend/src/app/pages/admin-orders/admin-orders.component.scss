@@ -1,0 +1,131 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--rd-admin-bg);
+  background-attachment: fixed;
+  color: var(--rd-text);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rd-copper); font-weight: 700; }
+
+.title { font-family: Georgia, "Times New Roman", serif; color: var(--rd-text-strong); margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); }
+.subtitle { color: var(--rd-muted); }
+
+.btn-refresh {
+  background: var(--rd-primary-gradient);
+  color: var(--rd-cream);
+  border: none;
+  font-weight: 600;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: var(--rd-radius-sm);
+  box-shadow: 0 6px 14px rgba(138, 58, 31, 0.18);
+}
+
+.btn-refresh:hover,
+.btn-refresh:focus { background: var(--rd-brand-dark); color: var(--rd-cream); transform: translateY(-1px); }
+
+.summary-card {
+  background: var(--rd-panel-bg);
+  border: 1px solid var(--rd-border);
+  border-radius: var(--rd-radius);
+  box-shadow: var(--rd-shadow);
+  padding: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  height: 100%;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.summary-card:hover { transform: translateY(-2px); box-shadow: var(--rd-shadow-md); }
+.summary-icon {
+  width: 42px; height: 42px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--rd-brand-soft), var(--rd-orange-soft)); color: var(--rd-brand);
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.summary-icon.warn { background: var(--rd-orange-soft); color: var(--rd-orange-dark); }
+.summary-icon.info { background: var(--rd-info-soft); color: var(--rd-info); }
+.summary-icon.ok { background: var(--rd-success-soft); color: var(--rd-success); }
+.summary-label { color: var(--rd-muted-strong); font-size: 0.8rem; font-weight: 600; }
+.summary-value { color: var(--rd-text); font-size: 1.45rem; font-weight: 700; line-height: 1.15; }
+
+.filter-card,
+.orders-card,
+.status-card {
+  background: var(--rd-panel-bg);
+  border: 1px solid var(--rd-border);
+  border-radius: var(--rd-radius);
+  box-shadow: var(--rd-shadow);
+}
+.filter-card { padding: 0.9rem 1rem; }
+.filter-card .form-label { font-size: 0.82rem; font-weight: 600; color: var(--rd-text-strong); }
+.filter-card .form-control, .filter-card .form-select, .status-select { border-color: var(--rd-border-strong); background-color: var(--rd-cream); }
+.filter-card .form-control:focus, .filter-card .form-select:focus, .status-select:focus { border-color: var(--rd-orange); box-shadow: 0 0 0 0.2rem var(--rd-focus); }
+.btn-clear { background: var(--rd-cream); color: var(--rd-brand); border: 1px solid #e3cdb8; font-weight: 600; min-height: 38px; }
+.btn-clear:hover, .btn-clear:focus { background: var(--rd-orange-soft); color: var(--rd-brand-dark); }
+.results-note { color: var(--rd-muted-strong); font-size: 0.84rem; font-weight: 600; }
+
+.status-card { padding: 1rem; color: var(--rd-muted); }
+
+.table { --bs-table-bg: transparent; min-width: 960px; }
+.table thead th {
+  font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--rd-muted); background: var(--rd-surface-soft);
+  border-bottom-color: var(--rd-border); padding: 0.9rem; white-space: nowrap;
+}
+.table tbody td { padding: 0.9rem; border-bottom-color: var(--rd-border); vertical-align: top; }
+.table tbody tr:hover { background: rgba(255, 250, 244, 0.65); }
+
+.order-id .id-label {
+  display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--rd-copper); font-weight: 700;
+}
+.order-id .id-text {
+  display: inline-block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: Consolas, "Courier New", monospace; font-size: 0.88rem; font-weight: 700; color: var(--rd-text-strong);
+}
+
+.table-pill {
+  display: inline-block; padding: 0.25rem 0.6rem; border-radius: 999px;
+  background: linear-gradient(135deg, var(--rd-brand-soft), var(--rd-orange-soft));
+  color: var(--rd-brand-dark); font-weight: 700; font-size: 0.82rem; white-space: nowrap;
+}
+
+.items-cell { min-width: 260px; max-width: 360px; }
+.items-list { list-style: none; margin: 0; padding: 0; }
+.item-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.2rem 0; border-bottom: 1px dashed var(--rd-border); }
+.item-name { color: var(--rd-text); font-size: 0.88rem; font-weight: 600; }
+.item-meta { color: var(--rd-muted-strong); font-size: 0.78rem; white-space: nowrap; }
+.dot { color: #b89a83; margin: 0 0.2rem; }
+.total-amount { color: var(--rd-brand); font-size: 1.05rem; font-weight: 700; }
+
+.status-badge {
+  display: inline-block; padding: 0.28rem 0.6rem; border-radius: 999px;
+  font-size: 0.74rem; font-weight: 700; white-space: nowrap;
+}
+.status-pending { background: var(--rd-orange-soft); color: var(--rd-orange-dark); }
+.status-accepted { background: var(--rd-info-soft); color: var(--rd-info); }
+.status-preparing { background: var(--rd-purple-soft); color: var(--rd-purple); }
+.status-completed { background: var(--rd-success-soft); color: var(--rd-success); }
+.status-cancelled { background: var(--rd-danger-soft); color: var(--rd-danger); }
+
+.status-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.btn-action {
+  background: var(--rd-primary-gradient); color: var(--rd-cream); border: none; font-weight: 600;
+  font-size: 0.78rem; min-height: 34px; padding: 0.35rem 0.6rem; border-radius: var(--rd-radius-sm); white-space: nowrap;
+  box-shadow: 0 4px 10px rgba(138, 58, 31, 0.16);
+}
+.btn-action:hover, .btn-action:focus { background: var(--rd-brand-dark); color: var(--rd-cream); }
+.btn-cancel { background: var(--rd-cream); color: var(--rd-danger); border: 1px solid #e3b8ad; box-shadow: none; }
+.btn-cancel:hover, .btn-cancel:focus { background: var(--rd-danger-soft); color: var(--rd-danger); }
+.status-select { max-width: 170px; }
+.updating { font-size: 0.75rem; color: var(--rd-copper); white-space: nowrap; }
+
+@media (max-width: 575.98px) {
+  .summary-card { padding: 0.75rem; gap: 0.6rem; }
+  .summary-value { font-size: 1.2rem; }
+  .results-note { text-align: left; margin-top: 0.25rem; }
+}

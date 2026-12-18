@@ -1,0 +1,321 @@
+﻿<div class="cart-page">
+  <header class="hero">
+    <div class="hero-glow hero-glow-a" aria-hidden="true"></div>
+    <div class="hero-glow hero-glow-b" aria-hidden="true"></div>
+    <div class="container hero-inner">
+      <div class="hero-top">
+        <a class="back-link" [routerLink]="menuLink" [queryParams]="menuQueryParams" aria-label="Back to menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 1 0 1.4L10.41 12l4.3 4.3a1 1 0 1 1-1.42 1.4l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 0 1 1.42 0Z"/></svg>
+          <span>Menu</span>
+        </a>
+        <span class="table-badge">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
+          {{ tableLabel }}
+        </span>
+      </div>
+
+      <div class="hero-main">
+        <div class="brand-mark" aria-hidden="true">
+          <span>RD</span>
+        </div>
+        <div class="hero-copy">
+          <p class="eyebrow mb-1">Raju Dhaba</p>
+          <h1 class="title mb-1">Your Cart</h1>
+          <p class="hero-sub mb-0">Review your picks, then place your order fresh to the kitchen.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container cart-main">
+    <div *ngIf="orderPlaced" class="confirmation-card">
+      <ng-container *ngIf="placedOrder as order">
+        <div class="confirmation-head">
+          <span class="confirmation-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m9 16.2-4.2-4.2-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"></path></svg>
+          </span>
+          <div class="confirmation-heading">
+            <p class="confirmation-brand">Raju Dhaba</p>
+            <h2 class="confirmation-title">Order Confirmed</h2>
+            <p class="confirmation-message">{{ orderMessage }}</p>
+          </div>
+          <div class="confirmation-meta">
+            <span class="confirmation-table">Table {{ order.tableNumber }}</span>
+            <span class="confirmation-phone" *ngIf="billInvoiceNumber">Invoice: {{ billInvoiceNumber }}</span>
+            <span class="confirmation-phone">Order ID: #{{ order._id.slice(-8).toUpperCase() }}</span>
+            <span class="confirmation-phone" *ngIf="billDate">Date: {{ billDate | date:'dd MMM yyyy, hh:mm a' }}</span>
+            <span class="confirmation-phone bill-status" [ngClass]="billStatusClass()">Status: {{ billStatus }}</span>
+          </div>
+        </div>
+
+        <section class="bill-sheet" aria-label="Digital bill">
+          <div class="bill-head">
+            <div>
+              <p class="bill-kicker">Raju Dhaba</p>
+              <h3 class="bill-title">Digital Bill</h3>
+            </div>
+            <div class="bill-refs">
+              <span>Invoice <strong>{{ billInvoiceNumber || 'RD-' + order._id.slice(-8).toUpperCase() }}</strong></span>
+              <span>Order <strong>#{{ order._id.slice(-8).toUpperCase() }}</strong></span>
+            </div>
+          </div>
+
+          <div class="bill-parties">
+            <div>
+              <span class="bill-label">Billed To</span>
+              <strong>{{ order.customerName }}</strong>
+              <small>+91 {{ order.customerPhone }}</small>
+            </div>
+            <div>
+              <span class="bill-label">Table</span>
+              <strong>{{ order.tableNumber }}</strong>
+              <small>{{ order.items.length }} item(s)</small>
+            </div>
+          </div>
+
+          <div class="bill-columns" aria-hidden="true">
+            <span>Item</span><span>Qty</span><span>Price</span><span>Amount</span>
+          </div>
+          <div class="confirmation-items">
+            <div class="confirmation-item" *ngFor="let entry of order.items">
+              <span class="bill-item-name">{{ entry.name }}</span>
+              <span class="bill-qty">x{{ entry.quantity }}</span>
+              <span class="bill-price">Rs. {{ entry.price }}</span>
+              <strong class="bill-amount">Rs. {{ entry.price * entry.quantity }}</strong>
+            </div>
+          </div>
+
+          <div class="confirmation-total">
+            <span>Total Amount</span>
+            <strong>Rs. {{ order.totalAmount }}</strong>
+          </div>
+        </section>
+
+          <div class="review-block">
+            <p class="confirmation-section-label">Rate Your Dishes</p>
+            <p class="review-sub">Tap a dish to open its rating form.</p>
+            <div class="review-card" *ngFor="let entry of order.items">
+              <ng-container *ngIf="reviewDraft[entry.menuItem] as d">
+                <div class="review-card-head">
+                  <strong class="review-item-name">{{ entry.name }}</strong>
+                  <span class="review-done" *ngIf="d.done">Submitted</span>
+                </div>
+                <button
+                  type="button"
+                  class="btn-rate"
+                  (click)="openRatingDialog(entry)"
+                  [disabled]="d.done"
+                  [attr.aria-label]="(d.done ? 'Already rated ' : 'Rate ') + entry.name">
+                  <app-star-rating
+                    [value]="d.rating"
+                    size="sm"
+                    [label]="d.rating ? d.rating + ' out of 5 stars' : 'Not rated yet'">
+                  </app-star-rating>
+                  <span>{{ d.done ? 'Rated — thank you!' : (d.rating ? 'Edit your rating' : 'Rate this dish') }}</span>
+                  <span class="rate-chevron" aria-hidden="true">›</span>
+                </button>
+                <span class="review-error" *ngIf="d.error">{{ d.error }}</span>
+              </ng-container>
+            </div>
+          </div>
+
+        <div class="confirmation-actions">
+          <a
+            *ngIf="whatsappUrl"
+            class="btn-whatsapp"
+            [href]="whatsappUrl"
+            target="_blank"
+            rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.48 15.06L2.3 21.7l4.77-1.23A9.9 9.9 0 1 0 12.04 2Zm0 1.8a8.1 8.1 0 0 1 6.93 12.31l-.2.33.8 2.92-3-.79-.32.19A8.1 8.1 0 1 1 12.04 3.8Zm-3.7 3.9c-.2 0-.52.08-.79.38-.27.3-1.04 1.02-1.04 2.49 0 1.46 1.07 2.88 1.22 3.08.15.2 2.06 3.3 5.1 4.5 2.52.99 3.03.79 3.58.74.55-.05 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.5-.5-.67-.5Z"/></svg>
+            <span>Open WhatsApp Message</span>
+          </a>
+          <button type="button" class="btn-invoice" (click)="printInvoice()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v5h-2V5H8v3H6V3Zm-2 6h16a2 2 0 0 1 2 2v7h-4v3H8v-3H4v-7a2 2 0 0 1 2-2Zm4 7v1h8v-1H8Zm12-4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/></svg>
+            <span>Print Bill</span>
+          </button>
+          <button type="button" class="btn-invoice secondary" (click)="downloadInvoice()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10l3.5-3.5 1.4 1.4L12 17.3l-5.9-5.9 1.4-1.4L11 13V3ZM5 19h14v2H5v-2Z"/></svg>
+            <span>Download Bill</span>
+          </button>
+          <a class="btn-order-more" [routerLink]="menuLink" [queryParams]="menuQueryParams">Order More</a>
+        </div>
+
+        <app-review-dialog
+          *ngIf="activeRatingItem as active"
+          mode="create"
+          [title]="'Rate ' + active.name"
+          subtitle="Your feedback makes every meal better"
+          [submitting]="activeDraft?.saving || false"
+          [done]="activeDraft?.done || false"
+          [error]="activeDraft?.error || ''"
+          (submit)="submitRating($event)"
+          (closed)="closeRatingDialog()">
+        </app-review-dialog>
+      </ng-container>
+    </div>
+
+    <div *ngIf="!orderPlaced && cart.getItems().length === 0" class="status-card empty-card">
+      <div class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM7.2 14h9.45a2 2 0 0 0 1.94-1.52L21 5H6.1L5.3 2H2v2h2l3.6 8.6L6.25 15.2A2 2 0 0 0 8 18h11v-2H8.1l-.9-2Z"/></svg>
+      </div>
+      <p class="empty-title mb-1">Your cart is empty</p>
+      <p class="empty-copy mb-3">Add some delicious dishes from the menu.</p>
+      <a class="btn-place btn-browse" [routerLink]="menuLink" [queryParams]="menuQueryParams">Browse Menu</a>
+    </div>
+
+    <div *ngIf="cart.getItems().length > 0" class="cart-layout">
+      <section class="cart-list" aria-label="Cart items">
+        <div class="list-head">
+          <div>
+            <p class="section-kicker mb-1">Your Selection</p>
+            <h2 class="section-title mb-0">Cart Items</h2>
+          </div>
+          <span class="items-pill">{{ cart.totalCount() }} {{ cart.totalCount() === 1 ? 'item' : 'items' }}</span>
+        </div>
+
+        <article class="cart-item" *ngFor="let entry of cart.getItems()">
+          <div class="item-media" aria-hidden="true">
+            <div #cartFallback class="item-fallback">
+              <span>{{ entry.item.name.charAt(0) }}</span>
+            </div>
+            <img
+              #cartImg
+              [src]="entry.item.image"
+              [alt]="entry.item.name"
+              class="item-image"
+              loading="lazy"
+              (error)="cartImg.style.display='none'; cartFallback.style.display='flex'" />
+          </div>
+
+          <div class="item-main">
+            <div class="item-top">
+              <div class="item-info">
+                <p class="item-category mb-1">{{ entry.item.category || 'Dhaba Special' }}</p>
+                <h2 class="item-name mb-1">{{ entry.item.name }}</h2>
+                <p class="item-meta mb-0"><span class="meta-label">Price</span> Rs. {{ entry.item.price }} <span class="meta-each">each</span></p>
+              </div>
+              <button type="button" class="btn-remove" (click)="remove(entry.item._id)" attr.aria-label="Remove {{ entry.item.name }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2h-1l-1 14H6L5 7H4V5h4l1-2Zm-2 4 1 12h8l1-12H7Zm2 2h2v8H9V9Zm4 0h2v8h-2V9Z"/></svg>
+                <span class="remove-text">Remove</span>
+              </button>
+            </div>
+
+            <div class="item-bottom">
+              <div class="qty-block">
+                <span class="qty-label">Quantity</span>
+                <div class="qty-control" attr.aria-label="Quantity controls for {{ entry.item.name }}">
+                  <button type="button" class="qty-btn" (click)="decrease(entry.item._id)" attr.aria-label="Decrease quantity of {{ entry.item.name }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2H5z"/></svg>
+                  </button>
+                  <span class="qty-value" aria-live="polite">{{ entry.quantity }}</span>
+                  <button type="button" class="qty-btn qty-btn-plus" (click)="increase(entry.item._id)" attr.aria-label="Increase quantity of {{ entry.item.name }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="line-total-wrap">
+                <span class="line-total-label">Item total</span>
+                <p class="line-total mb-0">Rs. {{ entry.item.price * entry.quantity }}</p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <aside class="summary-card" aria-label="Order summary">
+        <div class="summary-head">
+          <p class="section-kicker mb-1">Bill Details</p>
+          <h2 class="summary-title mb-0">Order Summary</h2>
+        </div>
+
+        <div class="summary-lines">
+        <div class="summary-row">
+          <span class="summary-label">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h14v2H7V7Zm0 4h14v2H7v-2Zm0 4h14v2H7v-2ZM3 7h2v2H3V7Zm0 4h2v2H3v-2Zm0 4h2v2H3v-2Z"/></svg>
+            Items
+          </span>
+          <span class="summary-value">{{ cart.totalCount() }}</span>
+        </div>
+
+        <div class="summary-row">
+          <span class="summary-label">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v6c0 5.25 3.85 8.74 9 10 5.15-1.26 9-4.75 9-10V6l-9-4Zm0 2.18 7 3.11v4.71c0 4.23-2.99 6.99-7 8.06-4.01-1.07-7-3.83-7-8.06V7.29l7-3.11Z"/></svg>
+            Table
+          </span>
+          <span class="summary-value">{{ cart.getTableNumber() ? ('Table ' + cart.getTableNumber()) : 'Not selected' }}</span>
+        </div>
+      </div>
+
+      <div class="summary-divider"></div>
+
+      <div class="phone-field">
+        <label class="phone-label" for="customerName">Your Name <span class="req">*</span></label>
+        <div class="phone-input-wrap">
+          <input
+            id="customerName"
+            class="phone-input"
+            type="text"
+            maxlength="60"
+            placeholder="Enter your name"
+            [(ngModel)]="customerName"
+            name="customerName"
+            autocomplete="name"
+            required />
+        </div>
+        <p class="phone-help mb-0">We'll use this to identify your order.</p>
+      </div>
+
+      <div class="phone-field">
+        <label class="phone-label" for="customerPhone">Mobile Number <span class="req">*</span></label>
+        <div class="phone-input-wrap">
+          <span class="phone-prefix" aria-hidden="true">+91</span>
+          <input
+            id="customerPhone"
+            class="phone-input"
+            type="tel"
+            inputmode="numeric"
+            maxlength="10"
+            placeholder="10-digit mobile number"
+            [(ngModel)]="customerPhone"
+            name="customerPhone"
+            autocomplete="tel"
+            required />
+        </div>
+        <p class="phone-help mb-0">Required for order contact and admin reference.</p>
+      </div>
+
+        <div class="summary-row total">
+          <span>Total Amount</span>
+          <span class="total-amount">Rs. {{ cart.totalAmount() }}</span>
+        </div>
+
+        <p class="summary-note mb-0">Freshly prepared &bull; Pay at counter</p>
+
+        <p *ngIf="error" class="error-text" role="alert">
+          <span class="error-dot" aria-hidden="true"></span>
+          <span>{{ error }}</span>
+        </p>
+        <p *ngIf="!cart.getTableNumber()" class="note-text">
+          <span class="note-icon" aria-hidden="true">!</span>
+          <span>Table number missing. Open the menu using your table QR link.</span>
+        </p>
+
+        <button
+          type="button"
+          class="btn-place"
+          (click)="placeOrder()"
+          [disabled]="placing || cart.getItems().length === 0">
+          <span class="btn-place-main">{{ placing ? 'Placing Order...' : 'Place Order' }}</span>
+          <span class="btn-place-sub" *ngIf="!placing">Rs. {{ cart.totalAmount() }}</span>
+          <svg *ngIf="!placing" class="btn-place-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+
+        <p class="secure-note mb-0">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5.5V11c0 5.25 3.4 8.9 8 10 4.6-1.1 8-4.75 8-10V5.5L12 2Zm0 2.2 6 2.63V11c0 4.2-2.63 7.06-6 8.05-3.37-.99-6-3.85-6-8.05V6.83l6-2.63Zm-.75 8.45-2.1-2.1L7.75 12l3.5 3.5 5-5-1.4-1.4-3.6 3.55Z"/></svg>
+          <span>Your order goes directly to Raju Dhaba kitchen</span>
+        </p>
+      </aside>
+    </div>
+  </main>
+</div>

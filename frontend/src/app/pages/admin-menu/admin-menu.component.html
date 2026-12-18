@@ -1,0 +1,236 @@
+<app-admin-navbar></app-admin-navbar>
+<div class="menu-admin-page">
+  <div class="container py-4">
+    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+      <div>
+        <p class="eyebrow mb-1">Raju Dhaba · Admin</p>
+        <h1 class="title mb-1">Menu Management</h1>
+        <p class="subtitle mb-0">Add, edit, and manage items served at your dhaba.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-outline-refresh" (click)="loadItems()" [disabled]="loading">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="vertical-align:-2px"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+          Refresh
+        </button>
+        <button type="button" class="btn btn-refresh" (click)="focusForm()" [disabled]="loading">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="vertical-align:-2px"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          Add Item
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="error" class="alert alert-danger py-2">{{ error }}</div>
+    <div *ngIf="success" class="alert alert-success py-2">{{ success }}</div>
+
+    <div class="panel-card form-panel mb-3">
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3 flex-wrap">
+        <div>
+          <p class="panel-kicker mb-1">{{ editingId ? 'Update Item' : 'New Item' }}</p>
+          <h2 class="section-title mb-0">{{ editingId ? 'Edit Menu Item' : 'Add Menu Item' }}</h2>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="startAdd()" *ngIf="editingId">Cancel Edit</button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="save()" class="row g-3" novalidate>
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="name">Name</label>
+          <input id="name" type="text" class="form-control" formControlName="name" [class.is-invalid]="f.name.touched && f.name.invalid" />
+          <div class="invalid-feedback" *ngIf="f.name.touched && f.name.invalid">Name is required (min 2 chars).</div>
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label" for="category">Category</label>
+          <input id="category" type="text" class="form-control" formControlName="category" placeholder="e.g. Main Course" [class.is-invalid]="f.category.touched && f.category.invalid" />
+          <div class="invalid-feedback" *ngIf="f.category.touched && f.category.invalid">Category is required.</div>
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label" for="price">Price (Rs.)</label>
+          <input id="price" type="number" min="0" class="form-control" formControlName="price" [class.is-invalid]="f.price.touched && f.price.invalid" />
+          <div class="invalid-feedback" *ngIf="f.price.touched && f.price.invalid">Valid price is required.</div>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="description">Description</label>
+          <textarea id="description" rows="2" class="form-control" formControlName="description" [class.is-invalid]="f.description.touched && f.description.invalid"></textarea>
+          <div class="invalid-feedback" *ngIf="f.description.touched && f.description.invalid">Description is required (min 5 chars).</div>
+        </div>
+        <div class="col-12 col-md-8">
+          <label class="form-label">Item Image</label>
+          <div class="image-mode-toggle mb-2">
+            <button type="button" class="btn btn-sm" [class.btn-mode-active]="imageMode === 'url'" [class.btn-mode]="imageMode !== 'url'" (click)="setImageMode('url')">Image URL</button>
+            <button type="button" class="btn btn-sm" [class.btn-mode-active]="imageMode === 'upload'" [class.btn-mode]="imageMode !== 'upload'" (click)="setImageMode('upload')">Upload File</button>
+          </div>
+
+          <div *ngIf="imageMode === 'url'">
+            <label class="form-label small text-muted" for="image">Image URL / Path</label>
+            <input id="image" type="text" class="form-control" formControlName="image" (input)="onImageUrlInput()" placeholder="https://... or /images/..." [class.is-invalid]="f.image.touched && f.image.invalid" />
+          </div>
+
+          <div *ngIf="imageMode === 'upload'">
+            <label class="form-label small text-muted" for="imageFile">Upload image from device</label>
+            <input id="imageFile" type="file" class="form-control" accept="image/*" (change)="onFileSelected($event)" />
+            <div class="form-text">Accepted: image files. Max size 2MB.</div>
+            <div class="small text-muted mt-1" *ngIf="selectedFileName">Selected: {{ selectedFileName }}</div>
+          </div>
+
+          <div class="invalid-feedback d-block" *ngIf="f.image.touched && f.image.invalid">Image is required.</div>
+
+          <div class="image-preview-wrap mt-2" *ngIf="imagePreview">
+            <img [src]="imagePreview" alt="Selected menu image preview" class="image-preview" />
+            <div class="d-flex align-items-center justify-content-between gap-2 mt-2 flex-wrap">
+              <span class="small text-muted">Preview before save</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearSelectedImage()">Remove Image</button>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4 d-flex align-items-end">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="available" formControlName="available" />
+            <label class="form-check-label" for="available">Available</label>
+          </div>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-save" [disabled]="saving">
+            {{ saving ? 'Saving...' : (editingId ? 'Update Item' : 'Add Item') }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="row g-3 mb-3" *ngIf="!loading">
+      <div class="col-6 col-lg-3">
+        <div class="summary-card">
+          <span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19h16"></path><path d="M4 15h16"></path><path d="M8 11h8"></path><path d="M9 7h6"></path></svg></span>
+          <span><span class="summary-label">Total Items</span><span class="summary-value">{{ items.length }}</span></span>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="summary-card">
+          <span class="summary-icon ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></span>
+          <span><span class="summary-label">Available</span><span class="summary-value">{{ availableCount }}</span></span>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="summary-card">
+          <span class="summary-icon warn" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 3"></path></svg></span>
+          <span><span class="summary-label">Unavailable</span><span class="summary-value">{{ unavailableCount }}</span></span>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="summary-card">
+          <span class="summary-icon info" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
+          <span><span class="summary-label">Categories</span><span class="summary-value">{{ categories.length }}</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="status-card">Loading menu items...</div>
+    <div *ngIf="!loading && !error && items.length === 0" class="status-card">No menu items found.</div>
+
+    <div class="panel-card list-panel" *ngIf="!loading && items.length > 0">
+      <div class="list-toolbar">
+        <div class="toolbar-title">
+          <p class="panel-kicker mb-1">Menu Catalog</p>
+          <h2 class="section-title mb-0">All Items</h2>
+        </div>
+        <div class="view-toggle" role="group" aria-label="Menu view">
+          <button type="button" class="btn btn-sm" [class.btn-mode-active]="viewMode === 'grid'" [class.btn-mode]="viewMode !== 'grid'" (click)="viewMode = 'grid'">Cards</button>
+          <button type="button" class="btn btn-sm" [class.btn-mode-active]="viewMode === 'table'" [class.btn-mode]="viewMode !== 'table'" (click)="viewMode = 'table'">Table</button>
+        </div>
+      </div>
+
+      <div class="row g-2 filter-row">
+        <div class="col-12 col-md-6 col-lg-5">
+          <label class="form-label mb-1" for="menuSearch">Search menu items</label>
+          <input id="menuSearch" type="text" class="form-control" [(ngModel)]="searchTerm" placeholder="Search by name, category, or description" />
+        </div>
+        <div class="col-12 col-md-4 col-lg-3">
+          <label class="form-label mb-1" for="categoryFilter">Category</label>
+          <select id="categoryFilter" class="form-select" [(ngModel)]="categoryFilter">
+            <option value="All">All categories</option>
+            <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-2 col-lg-2 d-flex align-items-end">
+          <button type="button" class="btn btn-clear w-100" (click)="clearFilters()">Clear</button>
+        </div>
+        <div class="col-12 col-lg-2 d-flex align-items-end justify-content-lg-end">
+          <div class="results-note">Showing {{ filteredItems.length }} / {{ items.length }}</div>
+        </div>
+      </div>
+
+      <div *ngIf="filteredItems.length === 0" class="empty-state">No menu items match the current search/filter.</div>
+
+      <div class="menu-grid" *ngIf="viewMode === 'grid' && filteredItems.length > 0">
+        <article class="menu-item-card" *ngFor="let item of filteredItems; trackBy: trackById">
+          <div class="card-image-wrap">
+            <div #cardFallback class="image-fallback">{{ item.name.charAt(0) }}</div>
+            <img #cardImg [src]="item.image" [alt]="item.name" loading="lazy" (error)="cardImg.style.display='none'; cardFallback.style.display='flex'" />
+            <span class="price-pill">Rs. {{ item.price }}</span>
+            <span class="availability-pill" [class.available]="item.available" [class.unavailable]="!item.available">
+              {{ item.available ? 'Available' : 'Unavailable' }}
+            </span>
+          </div>
+          <div class="card-body">
+            <div class="card-category">{{ item.category }}</div>
+            <h3 class="card-title">{{ item.name }}</h3>
+            <p class="card-desc">{{ item.description }}</p>
+            <div class="card-actions">
+              <button type="button" class="btn btn-sm btn-edit" (click)="startEdit(item)" [disabled]="isBusy(item._id)">Edit</button>
+              <button type="button" class="btn btn-sm btn-delete" (click)="deleteItem(item)" [disabled]="isBusy(item._id)">Delete</button>
+              <label class="availability-toggle" [title]="item.available ? 'Mark unavailable' : 'Mark available'">
+                <input type="checkbox" [checked]="item.available" (change)="toggleAvailability(item)" [disabled]="isBusy(item._id)" [attr.aria-label]="'Toggle availability for ' + item.name" />
+                <span>{{ isBusy(item._id) ? '...' : (item.available ? 'On' : 'Off') }}</span>
+              </label>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="table-responsive" *ngIf="viewMode === 'table' && filteredItems.length > 0">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of filteredItems; trackBy: trackById">
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="table-image-wrap">
+                    <div #tableFallback class="image-fallback">{{ item.name.charAt(0) }}</div>
+                    <img #tableImg [src]="item.image" [alt]="item.name" class="thumb" loading="lazy" (error)="tableImg.style.display='none'; tableFallback.style.display='flex'" />
+                  </div>
+                  <div>
+                    <div class="fw-semibold">{{ item.name }}</div>
+                    <div class="small text-muted item-desc">{{ item.description }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="cat-pill">{{ item.category }}</span></td>
+              <td class="fw-semibold">Rs. {{ item.price }}</td>
+              <td>
+                <span class="badge" [class.badge-active]="item.available" [class.badge-inactive]="!item.available">
+                  {{ item.available ? 'Available' : 'Unavailable' }}
+                </span>
+              </td>
+              <td>
+                <div class="actions">
+                  <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" [checked]="item.available" (change)="toggleAvailability(item)" [disabled]="isBusy(item._id)" [id]="'av-' + item._id" />
+                    <label class="form-check-label small" [for]="'av-' + item._id">Available</label>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-edit" (click)="startEdit(item)" [disabled]="isBusy(item._id)">Edit</button>
+                  <button type="button" class="btn btn-sm btn-delete" (click)="deleteItem(item)" [disabled]="isBusy(item._id)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

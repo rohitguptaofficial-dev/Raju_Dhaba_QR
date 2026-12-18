@@ -1,0 +1,142 @@
+<app-admin-navbar></app-admin-navbar>
+<div class="tables-page">
+  <div class="container py-4">
+    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+      <div>
+        <p class="eyebrow mb-1">Raju Dhaba · Admin</p>
+        <h1 class="title mb-1">Table Management</h1>
+        <p class="subtitle mb-0">Manage dining tables, statuses, and QR menu links.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-outline-refresh" (click)="loadTables()" [disabled]="loading">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="vertical-align:-2px"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+          Refresh
+        </button>
+        <button type="button" class="btn btn-refresh" (click)="focusForm()" [disabled]="loading">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="vertical-align:-2px"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          Add Table
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="error" class="alert alert-danger py-2">{{ error }}</div>
+    <div *ngIf="success" class="alert alert-success py-2">{{ success }}</div>
+
+    <div class="panel-card form-panel mb-3">
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3 flex-wrap">
+        <div>
+          <p class="panel-kicker mb-1">{{ editingId ? 'Update Table' : 'New Table' }}</p>
+          <h2 class="section-title mb-0">{{ editingId ? 'Edit Table' : 'Add Table' }}</h2>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="startAdd()" *ngIf="editingId">Cancel Edit</button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="save()" class="row g-3 align-items-end" novalidate>
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="tableNumber">Table Number</label>
+          <input id="tableNumber" type="number" min="1" class="form-control" formControlName="tableNumber" [class.is-invalid]="f.tableNumber.touched && f.tableNumber.invalid" />
+          <div class="invalid-feedback" *ngIf="f.tableNumber.touched && f.tableNumber.hasError('required')">Table number is required.</div>
+          <div class="invalid-feedback" *ngIf="f.tableNumber.touched && f.tableNumber.hasError('min')">Must be at least 1.</div>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <div class="form-check form-switch status-switch">
+            <input class="form-check-input" type="checkbox" id="isActive" formControlName="isActive" />
+            <label class="form-check-label" for="isActive">Active</label>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <button type="submit" class="btn btn-save w-100" [disabled]="saving">
+            {{ saving ? 'Saving...' : (editingId ? 'Update Table' : 'Add Table') }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="row g-3 mb-3" *ngIf="!loading">
+      <div class="col-6 col-lg-4">
+        <div class="summary-card">
+          <span class="summary-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+          </span>
+          <span><span class="summary-label">Total Tables</span><span class="summary-value">{{ tables.length }}</span></span>
+        </div>
+      </div>
+      <div class="col-6 col-lg-4">
+        <div class="summary-card">
+          <span class="summary-icon ok" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+          </span>
+          <span><span class="summary-label">Active</span><span class="summary-value">{{ activeCount }}</span></span>
+        </div>
+      </div>
+      <div class="col-6 col-lg-4">
+        <div class="summary-card">
+          <span class="summary-icon warn" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 3"></path></svg>
+          </span>
+          <span><span class="summary-label">Inactive</span><span class="summary-value">{{ inactiveCount }}</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="status-card">Loading tables...</div>
+    <div *ngIf="!loading && !error && tables.length === 0" class="status-card">No tables found.</div>
+
+    <div class="tables-grid" *ngIf="!loading && tables.length > 0">
+      <article class="table-card" *ngFor="let table of tables; trackBy: trackById" [class.inactive-card]="!table.isActive">
+        <div class="card-head">
+          <div class="table-identity">
+            <span class="table-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10h18"></path><path d="M5 10V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"></path><path d="M7 20v-4"></path><path d="M17 20v-4"></path><path d="M4 20h16"></path></svg>
+            </span>
+            <div>
+              <p class="card-kicker mb-0">Dining Table</p>
+              <h2 class="table-number mb-0">Table {{ table.tableNumber }}</h2>
+            </div>
+          </div>
+          <span class="status-badge" [class.active]="table.isActive" [class.inactive]="!table.isActive">
+            {{ table.isActive ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+
+        <div class="qr-panel">
+          <div class="qr-frame">
+            <img [src]="qrImageUrl(table.tableNumber)" [alt]="'QR code for table ' + table.tableNumber" loading="lazy" />
+          </div>
+          <div class="qr-info">
+            <p class="qr-label mb-1">QR Menu Code</p>
+            <p class="qr-hint mb-2">Scan to open this table's menu.</p>
+            <a class="menu-link" [href]="tableMenuUrl(table.tableNumber)" target="_blank" rel="noopener noreferrer" [title]="tableMenuUrl(table.tableNumber)">
+              {{ tableMenuUrl(table.tableNumber) }}
+            </a>
+          </div>
+        </div>
+
+        <div class="qr-actions">
+          <button type="button" class="btn btn-qr" (click)="downloadQr(table)" [disabled]="isBusy(table._id)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Download QR
+          </button>
+          <button type="button" class="btn btn-copy" (click)="copyMenuLink(table)" [disabled]="isBusy(table._id)">
+            <svg *ngIf="copiedTableId !== table._id" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <svg *ngIf="copiedTableId === table._id" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            {{ copiedTableId === table._id ? 'Copied!' : 'Copy Menu Link' }}
+          </button>
+        </div>
+
+        <div class="card-footer">
+          <label class="status-toggle" [title]="table.isActive ? 'Mark inactive' : 'Mark active'">
+            <input type="checkbox" [checked]="table.isActive" (change)="toggleActive(table)" [disabled]="isBusy(table._id)" [attr.aria-label]="'Toggle active status for table ' + table.tableNumber" />
+            <span>{{ isBusy(table._id) ? 'Saving...' : (table.isActive ? 'Active' : 'Inactive') }}</span>
+          </label>
+          <div class="footer-actions">
+            <button type="button" class="btn btn-sm btn-edit" (click)="startEdit(table)" [disabled]="isBusy(table._id)">Edit</button>
+            <button type="button" class="btn btn-sm btn-delete" (click)="deleteTable(table)" [disabled]="isBusy(table._id)">Delete</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</div>

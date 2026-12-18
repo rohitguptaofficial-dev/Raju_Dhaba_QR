@@ -1,0 +1,196 @@
+<div class="menu-page">
+  <header class="hero">
+    <span class="hero-orbit hero-orbit-one" aria-hidden="true"></span>
+    <span class="hero-orbit hero-orbit-two" aria-hidden="true"></span>
+
+    <div class="container hero-inner">
+      <div class="brand-row">
+        <div class="brand-block">
+          <div class="brand-mark" aria-hidden="true">RD</div>
+          <div class="brand-copy">
+            <p class="eyebrow">Taste of Home</p>
+            <h1 class="brand">Raju Dhaba</h1>
+            <p class="tagline">Fresh, hearty food served hot. Order from your table.</p>
+            <div class="hero-badges">
+              <span class="table-badge">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"></path></svg>
+                {{ tableLabel }}
+              </span>
+              <span class="fresh-badge">Fresh · Hot · Homestyle</span>
+            </div>
+          </div>
+        </div>
+
+        <a
+          class="cart-card cart-link"
+          [class.cart-pulse]="cartPulse"
+          [attr.aria-label]="'Cart: ' + cartCount() + ' items, Rs. ' + cartTotal()"
+          [routerLink]="['/cart']"
+          [queryParams]="cartQueryParams()">
+          <span class="cart-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM7.2 14h9.45a2 2 0 0 0 1.94-1.52L21 5H6.1L5.3 2H2v2h2l3.6 8.6L6.25 15.2A2 2 0 0 0 8 18h11v-2H8.1l-.9-2Z"></path></svg>
+          </span>
+          <span class="cart-copy">
+            <span class="cart-label">Your Cart</span>
+            <span class="cart-summary">{{ cartCount() }} items • Rs. {{ cartTotal() }}</span>
+          </span>
+          <span class="cart-count" [class.count-bump]="cartPulse">{{ cartCount() }}</span>
+          <span class="cart-arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container menu-main">
+    <section class="controls-card">
+      <div class="controls-head">
+        <div>
+          <p class="section-kicker">Explore</p>
+          <h2 class="section-title">Today's Menu</h2>
+        </div>
+        <span class="results-badge">{{ filteredItems.length }} dishes</span>
+      </div>
+
+      <label class="search-box" for="menu-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"></path></svg>
+        <input
+          id="menu-search"
+          type="search"
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="onSearchChange()"
+          placeholder="Search dishes, categories..."
+          autocomplete="off" />
+        <button
+          type="button"
+          class="search-clear"
+          *ngIf="searchTerm"
+          (click)="clearSearch()"
+          aria-label="Clear search">
+          ×
+        </button>
+      </label>
+
+      <div class="category-strip" *ngIf="!loading && categories.length">
+        <button
+          type="button"
+          class="category-chip"
+          *ngFor="let category of categories"
+          [class.active]="category === selectedCategory"
+          (click)="selectCategory(category)">
+          <span>{{ category }}</span>
+          <span class="chip-count">{{ categoryCount(category) }}</span>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="clear-filters"
+        *ngIf="!loading && hasActiveFilters()"
+        (click)="clearFilters()">
+        Clear filters
+      </button>
+    </section>
+
+    <div *ngIf="loading" class="status-card">Loading menu...</div>
+    <div *ngIf="!loading && error" class="status-card error">{{ error }}</div>
+
+    <div *ngIf="!loading && !error && filteredItems.length === 0" class="empty-state">
+      <span class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M11 9h2v2h-2V9Zm0 4h2v6h-2v-6ZM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"></path></svg>
+      </span>
+      <h3 class="empty-title">No dishes found</h3>
+      <p class="empty-copy">Try a different search or category.</p>
+      <button type="button" class="btn-empty" *ngIf="hasActiveFilters()" (click)="clearFilters()">
+        Clear filters
+      </button>
+    </div>
+
+    <section class="menu-grid" *ngIf="!loading && !error">
+      <article class="menu-card" *ngFor="let item of filteredItems; trackBy: trackById">
+        <div class="menu-image-wrap">
+          <div #menuFallback class="image-fallback" aria-hidden="true">
+            <span>{{ item.name.charAt(0) }}</span>
+          </div>
+          <img
+            #menuImg
+            [src]="item.image"
+            [alt]="item.name"
+            class="menu-image"
+            loading="lazy"
+            (error)="menuImg.style.display='none'; menuFallback.style.display='flex'" />
+          <span class="category-tag">{{ item.category }}</span>
+        </div>
+
+        <div class="menu-body">
+          <h3 class="item-name">{{ item.name }}</h3>
+          <p class="description">{{ item.description }}</p>
+          <div class="rating-row">
+            <span class="rating-badge" [class.has-reviews]="summaryFor(item._id).count > 0">
+              <app-star-rating
+                [value]="summaryFor(item._id).avgRating"
+                size="sm"
+                [label]="'Average rating ' + summaryFor(item._id).avgRating + ' out of 5'">
+              </app-star-rating>
+              <ng-container *ngIf="summaryFor(item._id).count > 0; else noReviews">
+                <strong>{{ summaryFor(item._id).avgRating | number:'1.1-1' }}</strong>
+                <span class="rating-divider" aria-hidden="true"></span>
+                <span class="review-count">{{ summaryFor(item._id).count }}</span>
+                <svg class="review-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm2 4v2h12V8H6Zm0 4v2h8v-2H6Z" /></svg>
+              </ng-container>
+              <ng-template #noReviews><span class="rating-new">New</span></ng-template>
+            </span>
+            <button type="button" class="reviews-link" (click)="openReviews(item)">
+              <span>Reviews</span>
+              <span class="reviews-chevron" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <div class="card-bottom">
+            <span class="price">Rs. {{ item.price }}</span>
+            <button
+              type="button"
+              class="btn-add"
+              [class.just-added]="justAddedItemId === item._id"
+              [attr.aria-pressed]="justAddedItemId === item._id"
+              (click)="addToCart(item, $event)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"></path></svg>
+              <span>{{ justAddedItemId === item._id ? 'Added' : 'Add' }}</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <a
+    class="mobile-cart-bar"
+    *ngIf="cartCount() > 0"
+    [class.cart-pulse]="cartPulse"
+    [routerLink]="['/cart']"
+    [queryParams]="cartQueryParams()">
+    <span class="mobile-cart-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM7.2 14h9.45a2 2 0 0 0 1.94-1.52L21 5H6.1L5.3 2H2v2h2l3.6 8.6L6.25 15.2A2 2 0 0 0 8 18h11v-2H8.1l-.9-2Z"></path></svg>
+    </span>
+    <span class="mobile-cart-copy">
+      <strong><span class="mobile-count" [class.count-bump]="cartPulse">{{ cartCount() }}</span> items in cart</strong>
+      <small>Tap to view cart</small>
+    </span>
+    <span class="mobile-cart-total" [class.count-bump]="cartPulse">Rs. {{ cartTotal() }}</span>
+  </a>
+
+  <div class="cart-toast" [class.show]="toastVisible" aria-live="polite" aria-atomic="true">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span>{{ toastMessage || 'Added to cart' }}</span>
+  </div>
+
+  <app-review-dialog
+    *ngIf="activeReviewItem as active"
+    mode="view"
+    [title]="active.name"
+    subtitle="Customer ratings and reviews"
+    [reviews]="activeReviews"
+    [loading]="!!reviewsLoading[active._id]"
+    [averageRating]="summaryFor(active._id).avgRating"
+    [reviewCount]="summaryFor(active._id).count"
+    (closed)="closeReviews()">
+  </app-review-dialog>
+</div>

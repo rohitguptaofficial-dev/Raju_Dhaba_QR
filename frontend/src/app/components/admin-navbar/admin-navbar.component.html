@@ -1,0 +1,29 @@
+<nav class="navbar navbar-expand-lg admin-navbar sticky-top">
+  <div class="container">
+    <a class="navbar-brand" routerLink="/admin/dashboard" (click)="close()">
+      <span class="brand-mark">RD</span>
+      <span class="brand-text">
+        <span class="brand-name">Raju Dhaba</span>
+        <span class="brand-sub">Admin</span>
+      </span>
+    </a>
+
+    <button class="navbar-toggler" type="button" (click)="toggle()" [attr.aria-expanded]="isOpen" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" [class.show]="isOpen">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+        <li class="nav-item"><a class="nav-link" routerLink="/admin/dashboard" routerLinkActive="active" (click)="close()">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/admin/orders" routerLinkActive="active" (click)="close()">Orders</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/admin/invoices" routerLinkActive="active" (click)="close()">Invoices</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/admin/menu" routerLinkActive="active" (click)="close()">Menu</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/admin/tables" routerLinkActive="active" (click)="close()">Tables</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/admin/reviews" routerLinkActive="active" (click)="close()">Reviews</a></li>
+        <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+          <button type="button" class="btn btn-logout" (click)="logout()">Logout</button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>

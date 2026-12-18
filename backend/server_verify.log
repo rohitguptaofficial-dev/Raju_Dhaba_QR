@@ -1,0 +1,14 @@
+MongoDB Connected
+Uncaught exception: Error: listen EADDRINUSE: address already in use :::5000
+    at Server.setupListenHandle [as _listen2] (node:net:1939:16)
+    at listenInCluster (node:net:1996:12)
+    at Server.listen (node:net:2101:7)
+    at Function.listen (C:\Users\Rohit Gupta\OneDrive\Desktop\Raju_DHABA\backend\node_modules\express\lib\application.js:635:24)
+    at startServer (C:\Users\Rohit Gupta\OneDrive\Desktop\Raju_DHABA\backend\server.js:79:24)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 5000
+}

@@ -1,0 +1,75 @@
+.admin-navbar {
+  background: linear-gradient(90deg, var(--rd-cream) 0%, var(--rd-surface) 100%);
+  border-bottom: 1px solid var(--rd-border);
+  box-shadow: var(--rd-shadow);
+  backdrop-filter: blur(8px);
+}
+
+.navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--rd-text-strong);
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--rd-primary-gradient);
+  color: var(--rd-cream);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  box-shadow: 0 6px 14px rgba(138, 58, 31, 0.22);
+}
+
+.brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+.brand-name { font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 1.1rem; color: var(--rd-text-strong); }
+.brand-sub { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--rd-copper); font-weight: 700; }
+
+.nav-link {
+  position: relative;
+  color: var(--rd-muted);
+  font-weight: 600;
+  border-radius: var(--rd-radius-sm);
+  padding: 0.55rem 0.75rem;
+  transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nav-link:hover {
+  color: var(--rd-brand-dark);
+  background: var(--rd-surface-soft);
+}
+
+.nav-link.active {
+  color: var(--rd-brand-dark);
+  background: linear-gradient(135deg, var(--rd-brand-soft), var(--rd-orange-soft));
+  box-shadow: inset 0 -2px 0 var(--rd-brand);
+}
+
+.navbar-toggler { border-color: var(--rd-border-strong); }
+.navbar-toggler:focus { box-shadow: 0 0 0 0.2rem var(--rd-focus); }
+
+.btn-logout {
+  background: var(--rd-primary-gradient);
+  color: var(--rd-cream);
+  border: none;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--rd-radius-sm);
+  box-shadow: 0 6px 14px rgba(138, 58, 31, 0.2);
+}
+
+.btn-logout:hover, .btn-logout:focus { background: var(--rd-brand-dark); color: var(--rd-cream); }
+
+@media (max-width: 991.98px) {
+  .navbar-collapse {
+    padding-top: 0.75rem;
+  }
+  .btn-logout { width: 100%; }
+}
