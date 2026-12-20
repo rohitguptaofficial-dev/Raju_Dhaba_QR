@@ -37,18 +37,162 @@
           <span class="cart-count" [class.count-bump]="cartPulse">{{ cartCount() }}</span>
           <span class="cart-arrow" aria-hidden="true">→</span>
         </a>
+        <a
+          class="history-link"
+          [routerLink]="['/order-history']"
+          [queryParams]="historyQueryParams()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 1 0 8.94 10h-2.06A7 7 0 1 1 13 5v3l5-4-5-4v3Z" fill="currentColor"/><path d="M12 7v5l3 2 1-1.5-2.2-1.5V7Z" fill="currentColor"/></svg>
+          Order History
+        </a>
       </div>
     </div>
   </header>
 
   <main class="container menu-main">
+    <section class="favorites-section" id="favorites" aria-labelledby="favorites-title">
+      <div class="favorites-head">
+        <div>
+          <p class="favorites-kicker">Your saved picks</p>
+          <h2 class="favorites-title" id="favorites-title">Favorites</h2>
+        </div>
+        <span class="favorites-badge">{{ favoriteItems.length }} saved</span>
+      </div>
+
+      <label class="favorite-phone-box" for="favorite-phone">
+        <span class="favorite-phone-icon" aria-hidden="true">❤️</span>
+        <span class="favorite-phone-copy">
+          <strong>Save favorites to your number</strong>
+          <small>Use the mobile number from your order to see them on any device.</small>
+        </span>
+        <input
+          id="favorite-phone"
+          type="tel"
+          inputmode="numeric"
+          maxlength="13"
+          [(ngModel)]="favoritePhone"
+          (ngModelChange)="onFavoritePhoneChange()"
+          placeholder="9876543210"
+          autocomplete="tel" />
+        <button type="button" class="favorite-load" (click)="loadFavorites()">Load</button>
+      </label>
+
+      <p class="favorite-error" *ngIf="favoriteError" role="alert">{{ favoriteError }}</p>
+
+      <div class="favorites-loading" *ngIf="favoritesLoading">
+        <span class="favorite-spinner" aria-hidden="true"></span>
+        Loading your saved dishes...
+      </div>
+
+      <div
+        class="favorites-empty"
+        *ngIf="!favoritesLoading && !favoriteError && favoriteItems.length === 0">
+        <span aria-hidden="true">❤️</span>
+        <strong>No favorites yet</strong>
+        <p>Tap the heart on any dish to save it here.</p>
+      </div>
+
+      <div class="favorites-grid" *ngIf="!favoritesLoading && favoriteItems.length > 0">
+        <article
+          class="favorite-card"
+          *ngFor="let favorite of favoriteItems; trackBy: trackByFavorite"
+          [style.--fav-delay]="favoriteItems.indexOf(favorite) * 60 + 'ms'">
+          <div class="favorite-image-wrap">
+            <span class="favorite-fallback" aria-hidden="true">{{ favorite.name.charAt(0) }}</span>
+            <img
+              [src]="favorite.image || ''"
+              [alt]="favorite.name"
+              loading="lazy"
+              (error)="$any($event.target).style.display = 'none'" />
+            <button
+              type="button"
+              class="favorite-remove"
+              [attr.aria-label]="'Remove ' + favorite.name + ' from favorites'"
+              (click)="removeSavedFavorite(favorite)">
+              ×
+            </button>
+          </div>
+          <div class="favorite-content">
+            <span class="favorite-category">{{ favorite.category || 'Dish' }}</span>
+            <h3>{{ favorite.name }}</h3>
+            <div class="favorite-bottom">
+              <span class="favorite-price">Rs. {{ favorite.price }}</span>
+              <button
+                type="button"
+                class="favorite-add"
+                [attr.aria-label]="'Add ' + favorite.name + ' to cart'"
+                (click)="addFavoriteToCart(favorite, $event)">
+                Add to cart
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="popular-section" *ngIf="!popularLoading && popularDishes.length > 0" aria-labelledby="popular-title">
+      <div class="popular-head">
+        <div>
+          <p class="popular-kicker">Ordered most by guests</p>
+          <h2 class="popular-title" id="popular-title">Popular Dishes</h2>
+        </div>
+        <span class="popular-spark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 2.1 6.2L20 10l-5.9 1.8L12 18l-2.1-6.2L4 10l5.9-1.8Z"></path></svg>
+          Based on real orders
+        </span>
+      </div>
+
+      <div class="popular-strip">
+        <article
+          class="popular-card"
+          *ngFor="let dish of popularDishes; let i = index"
+          [style.--pop-delay]="i * 70 + 'ms'">
+          <div class="popular-image-wrap">
+            <span class="popular-fallback" aria-hidden="true">{{ dish.name.charAt(0) }}</span>
+            <img
+              [src]="dish.image || ''"
+              [alt]="dish.name"
+              loading="lazy"
+              (error)="$any($event.target).style.display = 'none'" />
+            <span class="popular-rank" [class.first]="i === 0">#{{ i + 1 }}</span>
+            <button
+              type="button"
+              class="favorite-toggle popular-favorite"
+              [class.is-favorite]="isFavorite(dish.menuItem)"
+              [class.favorite-burst]="favoritePulseId === dish.menuItem"
+              [attr.aria-label]="(isFavorite(dish.menuItem) ? 'Remove ' : 'Add ') + dish.name + (isFavorite(dish.menuItem) ? ' from favorites' : ' to favorites')"
+              [attr.aria-pressed]="isFavorite(dish.menuItem)"
+              (click)="toggleFavorite(dish.menuItem, dish.name, $event)">
+              <span aria-hidden="true">❤️</span>
+            </button>
+          </div>
+          <div class="popular-body">
+            <h3 class="popular-name">{{ dish.name }}</h3>
+            <p class="popular-meta">{{ dish.orders }} orders this month</p>
+            <div class="popular-bottom">
+              <span class="popular-price">Rs. {{ dish.price ?? 0 }}</span>
+              <button
+                type="button"
+                class="popular-add"
+                [attr.aria-label]="'Add ' + dish.name + ' to cart'"
+                (click)="addPopularDish(dish, $event)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"></path></svg>
+                Add
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section class="controls-card">
       <div class="controls-head">
         <div>
           <p class="section-kicker">Explore</p>
           <h2 class="section-title">Today's Menu</h2>
         </div>
-        <span class="results-badge">{{ filteredItems.length }} dishes</span>
+        <span class="results-badge" aria-live="polite" [class.is-searching]="searching">
+          {{ searching ? 'Searching...' : filteredItems.length + ' dishes' }}
+        </span>
       </div>
 
       <label class="search-box" for="menu-search">
@@ -58,7 +202,7 @@
           type="search"
           [(ngModel)]="searchTerm"
           (ngModelChange)="onSearchChange()"
-          placeholder="Search dishes, categories..."
+          placeholder="Smart search by dish or category..."
           autocomplete="off" />
         <button
           type="button"
@@ -82,6 +226,40 @@
         </button>
       </div>
 
+      <div class="price-strip" *ngIf="!loading">
+        <span class="price-strip-label">Price</span>
+        <div class="price-chips">
+          <button
+            type="button"
+            class="price-chip"
+            *ngFor="let preset of pricePresets"
+            [class.active]="isPricePresetActive(preset)"
+            [attr.aria-pressed]="isPricePresetActive(preset)"
+            (click)="selectPricePreset(preset)">
+            {{ preset.label }}
+          </button>
+        </div>
+        <div class="price-inputs">
+          <label for="price-min">Min</label>
+          <input
+            id="price-min"
+            type="number"
+            min="0"
+            placeholder="0"
+            [(ngModel)]="priceMin"
+            (ngModelChange)="onPriceChange()" />
+          <span aria-hidden="true">-</span>
+          <label for="price-max">Max</label>
+          <input
+            id="price-max"
+            type="number"
+            min="0"
+            placeholder="Any"
+            [(ngModel)]="priceMax"
+            (ngModelChange)="onPriceChange()" />
+        </div>
+      </div>
+
       <button
         type="button"
         class="clear-filters"
@@ -92,6 +270,7 @@
     </section>
 
     <div *ngIf="loading" class="status-card">Loading menu...</div>
+    <div *ngIf="!loading && searching && !error" class="status-card searching-card">Finding dishes...</div>
     <div *ngIf="!loading && error" class="status-card error">{{ error }}</div>
 
     <div *ngIf="!loading && !error && filteredItems.length === 0" class="empty-state">
@@ -99,14 +278,17 @@
         <svg viewBox="0 0 24 24"><path d="M11 9h2v2h-2V9Zm0 4h2v6h-2v-6ZM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"></path></svg>
       </span>
       <h3 class="empty-title">No dishes found</h3>
-      <p class="empty-copy">Try a different search or category.</p>
+      <p class="empty-copy">Try a different dish, category or price range.</p>
       <button type="button" class="btn-empty" *ngIf="hasActiveFilters()" (click)="clearFilters()">
         Clear filters
       </button>
     </div>
 
     <section class="menu-grid" *ngIf="!loading && !error">
-      <article class="menu-card" *ngFor="let item of filteredItems; trackBy: trackById">
+      <article
+        class="menu-card"
+        *ngFor="let item of filteredItems; let i = index; trackBy: trackById"
+        [style.--dish-delay]="i * 35 + 'ms'">
         <div class="menu-image-wrap">
           <div #menuFallback class="image-fallback" aria-hidden="true">
             <span>{{ item.name.charAt(0) }}</span>
@@ -119,6 +301,16 @@
             loading="lazy"
             (error)="menuImg.style.display='none'; menuFallback.style.display='flex'" />
           <span class="category-tag">{{ item.category }}</span>
+          <button
+            type="button"
+            class="favorite-toggle"
+            [class.is-favorite]="isFavorite(item._id)"
+            [class.favorite-burst]="favoritePulseId === item._id"
+            [attr.aria-label]="(isFavorite(item._id) ? 'Remove ' : 'Add ') + item.name + (isFavorite(item._id) ? ' from favorites' : ' to favorites')"
+            [attr.aria-pressed]="isFavorite(item._id)"
+            (click)="toggleFavorite(item._id, item.name, $event)">
+            <span aria-hidden="true">❤️</span>
+          </button>
         </div>
 
         <div class="menu-body">

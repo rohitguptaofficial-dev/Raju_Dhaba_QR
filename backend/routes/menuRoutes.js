@@ -1,6 +1,7 @@
 ﻿const express = require("express");
 const {
   getMenuItems,
+  getMenuCategories,
   getMenuItem,
   createMenuItem,
   updateMenuItem,
@@ -11,6 +12,7 @@ const { protect } = require("../middleware/authMiddleware");
 const router = express.Router();
 
 router.get("/", getMenuItems);
+router.get("/categories", getMenuCategories);
 router.get("/:id", getMenuItem);
 router.post("/", protect, createMenuItem);
 router.put("/:id", protect, updateMenuItem);

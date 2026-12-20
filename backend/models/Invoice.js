@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { ALLOWED_STATUSES } = require("../utils/orderStatus");
 
 const invoiceItemSchema = new mongoose.Schema(
   {
@@ -71,7 +72,7 @@ const invoiceSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Pending", "Accepted", "Preparing", "Completed", "Cancelled"],
+      enum: ALLOWED_STATUSES,
       default: "Pending",
     },
     issuedAt: {

@@ -138,26 +138,47 @@
       </div>
 
       <div class="row g-2 filter-row">
-        <div class="col-12 col-md-6 col-lg-5">
+        <div class="col-12 col-md-6 col-lg-4">
           <label class="form-label mb-1" for="menuSearch">Search menu items</label>
-          <input id="menuSearch" type="text" class="form-control" [(ngModel)]="searchTerm" placeholder="Search by name, category, or description" />
+          <input id="menuSearch" type="search" class="form-control" [(ngModel)]="searchTerm" (ngModelChange)="onFilterChange()" placeholder="Search by name, category, or description" />
         </div>
         <div class="col-12 col-md-4 col-lg-3">
           <label class="form-label mb-1" for="categoryFilter">Category</label>
-          <select id="categoryFilter" class="form-select" [(ngModel)]="categoryFilter">
+          <select id="categoryFilter" class="form-select" [(ngModel)]="categoryFilter" (ngModelChange)="onFilterChange()">
             <option value="All">All categories</option>
             <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
           </select>
         </div>
-        <div class="col-12 col-md-2 col-lg-2 d-flex align-items-end">
-          <button type="button" class="btn btn-clear w-100" (click)="clearFilters()">Clear</button>
+        <div class="col-6 col-lg-2">
+          <label class="form-label mb-1" for="menuPriceMin">Min price</label>
+          <input id="menuPriceMin" type="number" min="0" class="form-control" [(ngModel)]="priceMin" (ngModelChange)="onFilterChange()" placeholder="0" />
         </div>
-        <div class="col-12 col-lg-2 d-flex align-items-end justify-content-lg-end">
-          <div class="results-note">Showing {{ filteredItems.length }} / {{ items.length }}</div>
+        <div class="col-6 col-lg-2">
+          <label class="form-label mb-1" for="menuPriceMax">Max price</label>
+          <input id="menuPriceMax" type="number" min="0" class="form-control" [(ngModel)]="priceMax" (ngModelChange)="onFilterChange()" placeholder="Any" />
+        </div>
+        <div class="col-12 col-lg-1 d-flex align-items-end">
+          <button type="button" class="btn btn-clear w-100" (click)="clearFilters()">Clear</button>
         </div>
       </div>
 
-      <div *ngIf="filteredItems.length === 0" class="empty-state">No menu items match the current search/filter.</div>
+      <div class="filter-chip-row">
+        <button
+          type="button"
+          class="filter-chip"
+          *ngFor="let preset of pricePresets"
+          [class.active]="isPricePresetActive(preset)"
+          [attr.aria-pressed]="isPricePresetActive(preset)"
+          (click)="selectPricePreset(preset)">
+          {{ preset.label }}
+        </button>
+        <span class="results-note" aria-live="polite">
+          {{ searching ? 'Searching...' : 'Showing ' + filteredItems.length + ' / ' + items.length }}
+        </span>
+      </div>
+
+      <div *ngIf="filterError" class="filter-error" role="alert">{{ filterError }}</div>
+      <div *ngIf="!loading && !filterError && filteredItems.length === 0" class="empty-state">No menu items match the current search/filter.</div>
 
       <div class="menu-grid" *ngIf="viewMode === 'grid' && filteredItems.length > 0">
         <article class="menu-item-card" *ngFor="let item of filteredItems; trackBy: trackById">

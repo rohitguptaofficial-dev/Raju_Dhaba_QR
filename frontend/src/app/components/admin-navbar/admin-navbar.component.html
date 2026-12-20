@@ -14,8 +14,10 @@
 
     <div class="collapse navbar-collapse" [class.show]="isOpen">
       <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
-        <li class="nav-item"><a class="nav-link" routerLink="/admin/dashboard" routerLinkActive="active" (click)="close()">Dashboard</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/admin/orders" routerLinkActive="active" (click)="close()">Orders</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/admin/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="close()">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/admin/analytics" routerLinkActive="active" (click)="close()">Analytics</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/admin/favorites" routerLinkActive="active" (click)="close()">Favorites</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/admin/orders" routerLinkActive="active" (click)="close()">Order History</a></li>
         <li class="nav-item"><a class="nav-link" routerLink="/admin/invoices" routerLinkActive="active" (click)="close()">Invoices</a></li>
         <li class="nav-item"><a class="nav-link" routerLink="/admin/menu" routerLinkActive="active" (click)="close()">Menu</a></li>
         <li class="nav-item"><a class="nav-link" routerLink="/admin/tables" routerLinkActive="active" (click)="close()">Tables</a></li>

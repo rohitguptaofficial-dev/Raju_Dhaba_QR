@@ -88,6 +88,7 @@ export class AdminDashboardComponent implements OnInit {
       case 'Pending': return 'status-pending';
       case 'Accepted': return 'status-accepted';
       case 'Preparing': return 'status-preparing';
+      case 'Ready': return 'status-ready';
       case 'Completed': return 'status-completed';
       case 'Cancelled': return 'status-cancelled';
       default: return 'status-pending';

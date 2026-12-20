@@ -859,6 +859,26 @@
 .btn-order-more { background: #fffaf5; color: #8a3a1f; border: 1px solid #ddc6ad; }
 .btn-order-more:hover, .btn-order-more:focus-visible { background: #fbefe3; color: #6f2d17; transform: translateY(-1px); }
 
+.whatsapp-step { display: grid; gap: 0.85rem; padding: 1rem; margin-bottom: 0.9rem; border: 1px solid #b8dfc5; border-radius: 14px; background: linear-gradient(135deg, #f0fbf3, #fffaf4); }
+.whatsapp-step-copy p { margin: 0; }
+.whatsapp-step-kicker { font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #1f7a45; font-weight: 800; }
+.whatsapp-step-title { margin: 0.15rem 0 0.3rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.15rem; color: #4a2a18; }
+.whatsapp-step-text { color: #6f5a49; font-size: 0.84rem; line-height: 1.5; }
+.whatsapp-step-state { display: inline-flex; align-items: center; padding: 0.35rem 0.65rem; margin-top: 0.6rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+.whatsapp-step-state.is-pending { background: #fff1e6; color: #a3421f; }
+.whatsapp-step-state.is-sent { background: #e9f5e8; color: #2f7a45; }
+.whatsapp-error { margin-top: 0.5rem; color: #8a2e22; font-size: 0.78rem; font-weight: 700; }
+.whatsapp-step-actions { display: grid; gap: 0.55rem; }
+.btn-confirm-whatsapp { min-height: 48px; padding: 0.75rem 1rem; border: 0; border-radius: 12px; background: #a3421f; color: #fff; font-weight: 700; font-size: 0.92rem; cursor: pointer; box-shadow: 0 8px 16px rgba(163, 66, 31, 0.2); transition: background 0.18s ease, transform 0.18s ease; }
+.btn-confirm-whatsapp:hover:not(:disabled), .btn-confirm-whatsapp:focus-visible:not(:disabled) { background: #873317; transform: translateY(-1px); }
+.btn-confirm-whatsapp:disabled { cursor: wait; opacity: 0.65; }
+.whatsapp-confirmed { display: flex; align-items: center; gap: 0.7rem; padding: 0.75rem 0.9rem; margin-bottom: 0.9rem; border: 1px solid #b8dfc5; border-radius: 12px; background: #f0fbf3; color: #2f7a45; }
+.whatsapp-confirmed > span { width: 28px; height: 28px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: #dff2e2; font-weight: 800; }
+.whatsapp-confirmed strong { display: block; font-size: 0.86rem; }
+.whatsapp-confirmed small { display: block; margin-top: 0.1rem; color: #6f5a49; font-size: 0.74rem; }
+.tracker-locked { padding: 0.9rem 1rem; margin-bottom: 0.9rem; border: 1px dashed #ddc6ad; border-radius: 12px; background: #fffaf4; color: #7a6252; font-size: 0.86rem; }
+.tracker-locked .tracker-kicker { margin-bottom: 0.2rem; }
+
 @keyframes confirmation-in {
   from { opacity: 0; transform: translateY(12px) scale(0.99); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -900,6 +920,8 @@
   .confirmation-head { align-items: center; }
   .confirmation-actions { flex-direction: row; }
   .btn-whatsapp, .btn-order-more, .btn-invoice { flex: 1; }
+  .whatsapp-step { grid-template-columns: minmax(0, 1fr) minmax(240px, 0.75fr); align-items: center; }
+  .whatsapp-step-actions { grid-template-columns: 1fr; }
 }
 
 @media (min-width: 992px) {

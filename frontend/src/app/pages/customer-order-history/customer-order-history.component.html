@@ -1,0 +1,144 @@
+<div class="history-page">
+  <header class="hero">
+    <div class="hero-glow hero-glow-a" aria-hidden="true"></div>
+    <div class="hero-glow hero-glow-b" aria-hidden="true"></div>
+    <div class="container hero-inner">
+      <div class="hero-top">
+        <a class="back-link" [routerLink]="['/menu']" [queryParams]="menuQueryParams" aria-label="Back to menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 1 0 1.4L10.41 12l4.3 4.3a1 1 0 1 1-1.42 1.4l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 0 1 1.42 0Z"/></svg>
+          <span>Menu</span>
+        </a>
+        <span class="table-badge" *ngIf="tableNumber">Table {{ tableNumber }}</span>
+      </div>
+      <div class="hero-main">
+        <div class="brand-mark" aria-hidden="true"><span>RD</span></div>
+        <div class="hero-copy">
+          <p class="eyebrow mb-1">Raju Dhaba</p>
+          <h1 class="title mb-1">Order History</h1>
+          <p class="hero-sub mb-0">All your saved orders, with items, totals and live status in one place.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container history-main">
+    <section class="search-card" aria-label="Find your orders">
+      <div class="search-head">
+        <div>
+          <p class="section-kicker">Find your orders</p>
+          <h2 class="section-title">Search by mobile number</h2>
+        </div>
+        <span class="saved-count" *ngIf="searched && !loading">{{ totalOrders }} saved orders</span>
+      </div>
+
+      <form (ngSubmit)="loadHistory()" class="row g-2 align-items-end">
+        <div class="col-12 col-md-5">
+          <label class="form-label" for="historyPhone">Mobile number</label>
+          <input
+            id="historyPhone"
+            type="tel"
+            inputmode="numeric"
+            class="form-control"
+            [(ngModel)]="phone"
+            (blur)="normalizeForm()"
+            name="phone"
+            placeholder="10-digit mobile number"
+            maxlength="12" />
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label" for="historyTable">Table (optional)</label>
+          <input
+            id="historyTable"
+            type="number"
+            min="1"
+            class="form-control"
+            [(ngModel)]="tableNumber"
+            (change)="loadHistory()"
+            name="tableNumber"
+            placeholder="Any table" />
+        </div>
+        <div class="col-12 col-md-2">
+          <label class="form-label" for="historyStatus">Status</label>
+          <select
+            id="historyStatus"
+            class="form-select"
+            [(ngModel)]="statusFilter"
+            (change)="loadHistory()"
+            name="status">
+            <option value="All">All</option>
+            <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-1">
+          <button type="submit" class="btn btn-search w-100" [disabled]="loading">Search</button>
+        </div>
+        <div class="col-6 col-md-1">
+          <button type="button" class="btn btn-clear w-100" (click)="clearFilters()">Clear</button>
+        </div>
+      </form>
+    </section>
+
+    <div *ngIf="error" class="alert alert-danger history-alert">{{ error }}</div>
+
+    <div class="stats-row" *ngIf="searched && !loading && orders.length > 0">
+      <div><span>Orders found</span><strong>{{ filteredOrders.length }}</strong></div>
+      <div><span>Total saved</span><strong>Rs. {{ totalSpent }}</strong></div>
+      <a class="cart-link" [routerLink]="['/cart']" [queryParams]="historyQueryParams">Back to cart</a>
+    </div>
+
+    <div *ngIf="loading" class="history-empty">Loading your orders...</div>
+    <div *ngIf="!loading && searched && orders.length === 0 && !error" class="history-empty">
+      No orders found for this number. Check the mobile number used when placing the order.
+    </div>
+
+    <section class="history-grid" *ngIf="!loading && filteredOrders.length > 0" aria-label="Saved orders">
+      <article
+        class="history-card"
+        *ngFor="let order of filteredOrders; let i = index; trackBy: trackByOrderId"
+        [style.--history-delay]="i * 55 + 'ms'">
+        <div class="card-head">
+          <div>
+            <p class="card-kicker">Order</p>
+            <h3 class="card-id">#{{ order._id.slice(-8).toUpperCase() }}</h3>
+          </div>
+          <div class="card-badges">
+            <span class="status-badge" [ngClass]="statusClass(order.status)">{{ order.status }}</span>
+            <span class="whatsapp-badge" [ngClass]="whatsappClass(order)">{{ whatsappLabel(order) }}</span>
+          </div>
+        </div>
+
+        <div class="card-meta">
+          <span>{{ order.createdAt | date:'dd MMM yyyy, hh:mm a' }}</span>
+          <span>Table {{ order.tableNumber }}</span>
+          <span>{{ order.items.length }} item(s)</span>
+        </div>
+
+        <ul class="card-items">
+          <li *ngFor="let item of order.items">
+            <span>{{ item.name }}</span>
+            <strong>x{{ item.quantity }}</strong>
+            <span>Rs. {{ item.price * item.quantity }}</span>
+          </li>
+        </ul>
+
+        <div class="card-foot">
+          <div>
+            <span>Total</span>
+            <strong>Rs. {{ order.totalAmount }}</strong>
+          </div>
+          <button type="button" class="btn btn-details" (click)="openDetails(order)">
+            View Details
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>
+
+<app-order-details-dialog
+  *ngIf="selectedOrder"
+  [order]="selectedOrder"
+  title="Order Details"
+  (closed)="closeDetails()">
+</app-order-details-dialog>

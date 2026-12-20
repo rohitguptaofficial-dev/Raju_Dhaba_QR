@@ -17,7 +17,7 @@ import { downloadBlob, writeInvoiceHtml } from '../../utils/invoice';
 export class AdminInvoicesComponent implements OnInit {
   private readonly invoiceService = inject(InvoiceService);
 
-  readonly statuses: OrderStatus[] = ['Pending', 'Accepted', 'Preparing', 'Completed', 'Cancelled'];
+  readonly statuses: OrderStatus[] = ['Pending', 'Accepted', 'Preparing', 'Ready', 'Completed', 'Cancelled'];
 
   invoices: InvoiceRecord[] = [];
   loading = true;

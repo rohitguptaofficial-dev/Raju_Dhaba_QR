@@ -1,1 +1,3 @@
-﻿<router-outlet />
+﻿<div #routeStage class="route-stage">
+  <router-outlet (activate)="onRouteActivate()" />
+</div>

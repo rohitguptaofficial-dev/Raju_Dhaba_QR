@@ -9,8 +9,7 @@ const {
   buildInvoiceHtml,
   safeFileName,
 } = require("../utils/invoice");
-
-const ALLOWED_STATUSES = ["Pending", "Accepted", "Preparing", "Completed", "Cancelled"];
+const { ALLOWED_STATUSES } = require("../utils/orderStatus");
 
 const buildSnapshot = (order) => ({
   invoiceNumber: order.invoiceNumber,

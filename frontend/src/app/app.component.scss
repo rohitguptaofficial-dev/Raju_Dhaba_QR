@@ -1,0 +1,32 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--rd-bg);
+}
+
+.route-stage {
+  display: block;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: clip;
+  background: var(--rd-bg);
+}
+
+.route-stage.route-entering {
+  animation: route-enter 180ms ease-out both;
+}
+
+@keyframes route-enter {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-stage.route-entering {
+    animation: none;
+  }
+}

@@ -1,0 +1,134 @@
+<app-admin-navbar></app-admin-navbar>
+
+<div class="favorites-admin-page">
+  <div class="container py-4">
+    <section class="favorites-hero mb-3">
+      <div>
+        <p class="eyebrow mb-1">Raju Dhaba · Customer Love</p>
+        <h1 class="hero-title mb-1">Favorites &amp; Popular Items</h1>
+        <p class="hero-sub mb-0">See which dishes guests save most across all mobile numbers.</p>
+      </div>
+      <div class="hero-heart" aria-hidden="true">❤️</div>
+    </section>
+
+    <section class="filter-card mb-3" aria-label="Favorite search">
+      <label class="search-box" for="favorite-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"></path></svg>
+        <input
+          id="favorite-search"
+          type="search"
+          [(ngModel)]="searchTerm"
+          placeholder="Search dish or category..."
+          autocomplete="off" />
+        <button type="button" class="clear-search" *ngIf="hasSearch()" (click)="clearSearch()" aria-label="Clear search">×</button>
+      </label>
+      <button type="button" class="refresh-btn" (click)="load()" [disabled]="loading">
+        <svg viewBox="0 0 24 24" aria-hidden="true" [class.spin]="loading"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 5v6h-6"></path></svg>
+        Refresh
+      </button>
+    </section>
+
+    <div *ngIf="loading" class="notice-card mb-3">Loading favorites...</div>
+    <div *ngIf="!loading && error" class="notice-card error mb-3">{{ error }}</div>
+
+    <ng-container *ngIf="!loading && !error">
+      <section class="kpi-grid mb-3" aria-label="Favorites summary">
+        <article class="kpi-card rise" style="--rise-delay: 0ms">
+          <span class="kpi-label">Total Saves</span>
+          <strong class="kpi-value">{{ totalFavorites }}</strong>
+          <span class="kpi-note">Across every customer</span>
+        </article>
+        <article class="kpi-card rise" style="--rise-delay: 80ms">
+          <span class="kpi-label">Unique Dishes</span>
+          <strong class="kpi-value">{{ items.length }}</strong>
+          <span class="kpi-note">Saved at least once</span>
+        </article>
+        <article class="kpi-card rise" style="--rise-delay: 160ms">
+          <span class="kpi-label">Most Loved</span>
+          <strong class="kpi-value love-value">{{ topDish()?.name || 'No data' }}</strong>
+          <span class="kpi-note">{{ topDish()?.favoriteCount || 0 }} saves</span>
+        </article>
+      </section>
+
+      <section class="ranking-card mb-3" aria-labelledby="ranking-title">
+        <div class="card-head">
+          <div>
+            <p class="card-kicker">Dish-wise favorites</p>
+            <h2 class="card-title" id="ranking-title">Popular Items</h2>
+          </div>
+          <span class="result-count">{{ filteredItems().length }} dishes</span>
+        </div>
+
+        <div *ngIf="filteredItems().length === 0" class="empty-state">
+          <span aria-hidden="true">❤️</span>
+          <strong>{{ hasSearch() ? 'No matching dishes' : 'No favorites yet' }}</strong>
+          <p>{{ hasSearch() ? 'Try another name or category.' : 'Customer saved dishes will appear here.' }}</p>
+        </div>
+
+        <div class="ranking-list" *ngIf="filteredItems().length > 0">
+          <article
+            class="ranking-row"
+            *ngFor="let item of filteredItems(); let i = index; trackBy: trackByMenuItem"
+            [style.--row-delay]="i * 60 + 'ms'">
+            <div class="rank-badge" [class.first]="i === 0">{{ i + 1 }}</div>
+            <div class="dish-image">
+              <span aria-hidden="true">{{ item.name.charAt(0) }}</span>
+              <img
+                *ngIf="item.image"
+                [src]="item.image"
+                [alt]="item.name"
+                loading="lazy"
+                (error)="$any($event.target).style.display = 'none'" />
+            </div>
+            <div class="dish-info">
+              <div class="dish-title-row">
+                <h3>{{ item.name }}</h3>
+                <span class="category-pill">{{ item.category || 'Dish' }}</span>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <span class="bar-fill" [style.width.%]="barWidth(item)"></span>
+              </div>
+              <p class="dish-meta">Rs. {{ item.price }} · {{ share(item) }}% of all saves</p>
+            </div>
+            <div class="favorite-count">
+              <span aria-hidden="true">❤️</span>
+              <strong>{{ item.favoriteCount }}</strong>
+              <small>favorites</small>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="table-card" *ngIf="filteredItems().length > 0" aria-labelledby="table-title">
+        <div class="card-head">
+          <div>
+            <p class="card-kicker">Export-friendly view</p>
+            <h2 class="card-title" id="table-title">Dish-wise Count</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Dish</th>
+                <th scope="col">Category</th>
+                <th scope="col">Price</th>
+                <th scope="col">Favorite count</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of filteredItems(); let i = index; trackBy: trackByMenuItem">
+                <td><span class="table-rank">{{ i + 1 }}</span></td>
+                <td><strong>{{ item.name }}</strong></td>
+                <td><span class="table-category">{{ item.category || 'Dish' }}</span></td>
+                <td>Rs. {{ item.price }}</td>
+                <td><span class="table-heart" aria-hidden="true">❤️</span> <strong>{{ item.favoriteCount }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </ng-container>
+  </div>
+</div>

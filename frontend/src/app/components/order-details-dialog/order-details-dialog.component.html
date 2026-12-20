@@ -1,0 +1,116 @@
+<div class="order-dialog-overlay" [class.closing]="closing" (click)="close()">
+  <section
+    class="order-dialog"
+    [class.closing]="closing"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="title"
+    (click)="$event.stopPropagation()">
+    <header class="order-dialog-head">
+      <div>
+        <p class="order-dialog-kicker">Raju Dhaba</p>
+        <h2 class="order-dialog-title">{{ title }}</h2>
+      </div>
+      <button type="button" class="order-dialog-close" (click)="close()" aria-label="Close order details">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3 1.4 1.4Z" /></svg>
+      </button>
+    </header>
+
+    <ng-container *ngIf="order as currentOrder; else emptyOrder">
+      <div class="order-detail-strip">
+        <div>
+          <span>Order ID</span>
+          <strong>#{{ currentOrder._id.slice(-8).toUpperCase() }}</strong>
+        </div>
+        <div>
+          <span>Date</span>
+          <strong>{{ currentOrder.createdAt | date:'dd MMM yyyy, hh:mm a' }}</strong>
+        </div>
+        <div>
+          <span>Table</span>
+          <strong>Table {{ currentOrder.tableNumber }}</strong>
+        </div>
+        <div>
+          <span>Status</span>
+          <strong class="detail-status" [ngClass]="statusClass(currentOrder.status)">{{ currentOrder.status }}</strong>
+        </div>
+      </div>
+
+      <div class="whatsapp-confirmation" [class.is-confirmed]="whatsappConfirmed">
+        <strong>{{ whatsappLabel }}</strong>
+        <small *ngIf="whatsappConfirmed && currentOrder.whatsappConfirmedAt">
+          Confirmed at {{ currentOrder.whatsappConfirmedAt | date:'dd MMM yyyy, hh:mm a' }}
+        </small>
+        <small *ngIf="!whatsappConfirmed">Send the order on WhatsApp to confirm it and unlock live tracking.</small>
+      </div>
+
+      <section class="order-tracker" *ngIf="whatsappConfirmed; else trackerLocked" aria-label="Live order status">
+        <div class="order-tracker-head">
+          <div>
+            <p class="tracker-kicker">Live order tracking</p>
+            <h3 class="tracker-title">{{ trackerStatus }}</h3>
+          </div>
+        </div>
+        <ol class="tracker-steps">
+          <li
+            *ngFor="let step of orderFlow; let i = index"
+            class="tracker-step"
+            [ngClass]="trackerStepClass(i)">
+            <span class="tracker-dot" aria-hidden="true"></span>
+            <span class="tracker-label">{{ step }}</span>
+            <small class="tracker-time" *ngIf="statusTime(step) as changedAt">{{ changedAt | date:'hh:mm a' }}</small>
+          </li>
+        </ol>
+      </section>
+
+      <ng-template #trackerLocked>
+        <div class="tracker-locked">Confirm the WhatsApp message to see live status.</div>
+      </ng-template>
+
+      <div class="order-dialog-body">
+        <div class="detail-meta" *ngIf="currentOrder.customerName || currentOrder.customerPhone || currentOrder.invoiceNumber">
+          <div *ngIf="currentOrder.customerName">
+            <span>Customer</span>
+            <strong>{{ currentOrder.customerName }}</strong>
+          </div>
+          <div *ngIf="currentOrder.customerPhone">
+            <span>Mobile</span>
+            <strong>+91 {{ currentOrder.customerPhone }}</strong>
+          </div>
+          <div *ngIf="currentOrder.invoiceNumber">
+            <span>Invoice</span>
+            <strong>{{ currentOrder.invoiceNumber }}</strong>
+          </div>
+        </div>
+
+        <h3 class="detail-heading">Items</h3>
+        <div class="detail-item" *ngFor="let item of currentOrder.items; trackBy: trackByItem">
+          <span class="detail-item-name">{{ item.name }}</span>
+          <span class="detail-item-qty">x{{ item.quantity }}</span>
+          <span class="detail-item-price">Rs. {{ item.price }}</span>
+          <strong class="detail-item-total">Rs. {{ item.price * item.quantity }}</strong>
+        </div>
+
+        <ng-container *ngIf="currentOrder.statusHistory?.length">
+          <h3 class="detail-heading">Status timeline</h3>
+          <div class="detail-timeline">
+            <div class="timeline-entry" *ngFor="let entry of currentOrder.statusHistory">
+              <span class="timeline-dot" [ngClass]="statusClass(entry.status)"></span>
+              <strong>{{ entry.status }}</strong>
+              <time>{{ entry.changedAt | date:'dd MMM, hh:mm a' }}</time>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+      <footer class="order-dialog-foot">
+        <span>Total Amount</span>
+        <strong>Rs. {{ currentOrder.totalAmount }}</strong>
+      </footer>
+    </ng-container>
+
+    <ng-template #emptyOrder>
+      <div class="order-dialog-empty">No order selected.</div>
+    </ng-template>
+  </section>
+</div>

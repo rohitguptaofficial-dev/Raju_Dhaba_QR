@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminNavbarComponent } from '../../components/admin-navbar/admin-navbar.component';
-import { MenuService } from '../../services/menu.service';
+import { MenuQuery, MenuService } from '../../services/menu.service';
 import { MenuItem, MenuItemPayload } from '../../models/menu-item.model';
 
 @Component({
@@ -12,11 +12,10 @@ import { MenuItem, MenuItemPayload } from '../../models/menu-item.model';
   templateUrl: './admin-menu.component.html',
   styleUrl: './admin-menu.component.scss'
 })
-export class AdminMenuComponent implements OnInit {
+export class AdminMenuComponent implements OnInit, OnDestroy {
   private readonly menuService = inject(MenuService);
   private readonly fb = inject(FormBuilder);
 
-  items: MenuItem[] = [];
   loading = true;
   saving = false;
   error = '';
@@ -26,9 +25,25 @@ export class AdminMenuComponent implements OnInit {
   imageMode: 'url' | 'upload' = 'url';
   imagePreview = '';
   selectedFileName = '';
+  items: MenuItem[] = [];
+  filteredItems: MenuItem[] = [];
+  categories: string[] = [];
   searchTerm = '';
   categoryFilter = 'All';
+  priceMin: number | null = null;
+  priceMax: number | null = null;
+  readonly pricePresets: { label: string; min: number | null; max: number | null }[] = [
+    { label: 'Any price', min: null, max: null },
+    { label: 'Under Rs 100', min: 0, max: 100 },
+    { label: 'Rs 100-200', min: 100, max: 200 },
+    { label: 'Rs 200+', min: 200, max: null }
+  ];
   viewMode: 'grid' | 'table' = 'grid';
+  searching = false;
+  filterError = '';
+
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private searchRequestId = 0;
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2)]],
@@ -40,24 +55,12 @@ export class AdminMenuComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.loadCategories();
     this.loadItems();
   }
 
   get f() {
     return this.form.controls;
-  }
-
-  get categories(): string[] {
-    return Array.from(new Set(this.items.map((item) => item.category).filter(Boolean))).sort();
-  }
-
-  get filteredItems(): MenuItem[] {
-    const query = this.searchTerm.trim().toLowerCase();
-    return this.items.filter((item) => {
-      const matchesCategory = this.categoryFilter === 'All' || item.category === this.categoryFilter;
-      const haystack = `${item.name} ${item.category} ${item.description}`.toLowerCase();
-      return matchesCategory && (!query || haystack.includes(query));
-    });
   }
 
   get availableCount(): number {
@@ -68,9 +71,46 @@ export class AdminMenuComponent implements OnInit {
     return this.items.length - this.availableCount;
   }
 
+  loadCategories(): void {
+    this.menuService.getCategories().subscribe({
+      next: (categories) => {
+        if (categories?.length) this.categories = categories;
+      },
+      error: () => undefined
+    });
+  }
+
+  onFilterChange(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.runSearch(), 220);
+  }
+
+  selectPricePreset(preset: { min: number | null; max: number | null }): void {
+    this.priceMin = preset.min;
+    this.priceMax = preset.max;
+    this.onFilterChange();
+  }
+
+  isPricePresetActive(preset: { min: number | null; max: number | null }): boolean {
+    return this.priceMin === preset.min && this.priceMax === preset.max;
+  }
+
+  hasActiveFilters(): boolean {
+    return (
+      this.searchTerm.trim().length > 0 ||
+      this.categoryFilter !== 'All' ||
+      this.priceMin !== null ||
+      this.priceMax !== null
+    );
+  }
+
   clearFilters(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
     this.searchTerm = '';
     this.categoryFilter = 'All';
+    this.priceMin = null;
+    this.priceMax = null;
+    this.runSearch();
   }
 
   focusForm(): void {
@@ -84,13 +124,69 @@ export class AdminMenuComponent implements OnInit {
     this.menuService.getMenuItems().subscribe({
       next: (items) => {
         this.items = items;
-        this.loading = false;
+        if (!this.categories.length) {
+          this.categories = Array.from(new Set(items.map((item) => item.category).filter(Boolean))).sort();
+        }
+        if (this.hasActiveFilters()) {
+          this.loading = false;
+          this.runSearch();
+        } else {
+          this.filteredItems = items;
+          this.loading = false;
+        }
       },
       error: (err) => {
         this.error = err?.error?.message || 'Unable to load menu items.';
         this.loading = false;
       }
     });
+  }
+
+  runSearch(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    const query = this.buildQuery();
+    if (!query) return;
+
+    const requestId = ++this.searchRequestId;
+    this.searching = true;
+    this.filterError = '';
+    this.menuService.getMenuItems(query).subscribe({
+      next: (items) => {
+        if (requestId !== this.searchRequestId) return;
+        this.filteredItems = items;
+        this.searching = false;
+      },
+      error: (err) => {
+        if (requestId !== this.searchRequestId) return;
+        this.filteredItems = [];
+        this.filterError = err?.error?.message || 'Unable to search menu items.';
+        this.searching = false;
+      }
+    });
+  }
+
+  private buildQuery(): MenuQuery | null {
+    const minPrice = this.parsePrice(this.priceMin);
+    const maxPrice = this.parsePrice(this.priceMax);
+    if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+      this.filterError = 'Minimum price cannot be greater than maximum price.';
+      this.filteredItems = [];
+      this.searching = false;
+      return null;
+    }
+
+    return {
+      q: this.searchTerm.trim(),
+      category: this.categoryFilter,
+      minPrice: minPrice ?? undefined,
+      maxPrice: maxPrice ?? undefined
+    };
+  }
+
+  private parsePrice(raw: number | string | null | undefined): number | null {
+    if (raw === null || raw === undefined || raw === '') return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value >= 0 ? value : null;
   }
 
   startAdd(): void {
@@ -209,16 +305,11 @@ export class AdminMenuComponent implements OnInit {
       : this.menuService.addMenuItem(payload);
 
     request.subscribe({
-      next: (saved) => {
-        if (this.editingId) {
-          this.items = this.items.map((item) => (item._id === saved._id ? saved : item));
-          this.success = 'Menu item updated.';
-        } else {
-          this.items = [saved, ...this.items];
-          this.success = 'Menu item added.';
-        }
+      next: () => {
+        this.success = this.editingId ? 'Menu item updated.' : 'Menu item added.';
         this.saving = false;
         this.startAdd();
+        this.loadItems();
       },
       error: (err) => {
         this.saving = false;
@@ -236,12 +327,12 @@ export class AdminMenuComponent implements OnInit {
     this.busyIds.add(item._id);
     this.menuService.deleteMenuItem(item._id).subscribe({
       next: () => {
-        this.items = this.items.filter((entry) => entry._id !== item._id);
         if (this.editingId === item._id) {
           this.startAdd();
         }
         this.busyIds.delete(item._id);
         this.success = 'Menu item deleted.';
+        this.loadItems();
       },
       error: (err) => {
         this.busyIds.delete(item._id);
@@ -256,9 +347,9 @@ export class AdminMenuComponent implements OnInit {
     const nextValue = !item.available;
     this.busyIds.add(item._id);
     this.menuService.updateMenuItem(item._id, { available: nextValue }).subscribe({
-      next: (updated) => {
-        item.available = updated.available;
+      next: () => {
         this.busyIds.delete(item._id);
+        this.loadItems();
       },
       error: (err) => {
         this.busyIds.delete(item._id);
@@ -273,5 +364,9 @@ export class AdminMenuComponent implements OnInit {
 
   trackById(_: number, item: MenuItem): string {
     return item._id;
+  }
+
+  ngOnDestroy(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
   }
 }

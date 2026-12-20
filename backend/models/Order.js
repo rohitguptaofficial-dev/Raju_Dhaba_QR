@@ -1,4 +1,20 @@
 ﻿const mongoose = require("mongoose");
+const { ALLOWED_STATUSES } = require("../utils/orderStatus");
+
+const statusHistorySchema = new mongoose.Schema(
+  {
+    status: {
+      type: String,
+      enum: ALLOWED_STATUSES,
+      required: true,
+    },
+    changedAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { _id: false }
+);
 
 const orderItemSchema = new mongoose.Schema(
   {
@@ -17,6 +33,14 @@ const orderItemSchema = new mongoose.Schema(
       required: [true, "Item price is required"],
       min: [0, "Item price cannot be negative"],
     },
+    category: {
+      type: String,
+      trim: true,
+    },
+    lineTotal: {
+      type: Number,
+      min: [0, "Line total cannot be negative"],
+    },
     quantity: {
       type: Number,
       required: [true, "Quantity is required"],
@@ -29,6 +53,8 @@ const orderItemSchema = new mongoose.Schema(
   },
   { _id: false }
 );
+
+const WHATSAPP_STATUSES = ["Pending", "Sent", "Confirmed"];
 
 const orderSchema = new mongoose.Schema(
   {
@@ -79,10 +105,38 @@ const orderSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: {
-        values: ["Pending", "Accepted", "Preparing", "Completed", "Cancelled"],
-        message: "Status must be one of: Pending, Accepted, Preparing, Completed, Cancelled",
+        values: ALLOWED_STATUSES,
+        message: `Status must be one of: ${ALLOWED_STATUSES.join(", ")}`,
       },
       default: "Pending",
+    },
+    statusChangedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    statusHistory: {
+      type: [statusHistorySchema],
+      default: () => [{ status: "Pending", changedAt: new Date() }],
+    },
+    whatsappStatus: {
+      type: String,
+      enum: {
+        values: WHATSAPP_STATUSES,
+        message: `WhatsApp status must be one of: ${WHATSAPP_STATUSES.join(", ")}`,
+      },
+      default: "Pending",
+    },
+    whatsappConfirmed: {
+      type: Boolean,
+      default: false,
+    },
+    whatsappSentAt: {
+      type: Date,
+      default: null,
+    },
+    whatsappConfirmedAt: {
+      type: Date,
+      default: null,
     },
   },
   { timestamps: true }
@@ -90,5 +144,6 @@ const orderSchema = new mongoose.Schema(
 
 orderSchema.index({ createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ "items.menuItem": 1, createdAt: -1 });
 
 module.exports = mongoose.model("Order", orderSchema);

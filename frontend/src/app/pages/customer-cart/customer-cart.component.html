@@ -8,10 +8,16 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 1 0 1.4L10.41 12l4.3 4.3a1 1 0 1 1-1.42 1.4l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 0 1 1.42 0Z"/></svg>
           <span>Menu</span>
         </a>
-        <span class="table-badge">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
-          {{ tableLabel }}
-        </span>
+        <div class="hero-top-actions">
+          <a class="history-link" [routerLink]="['/order-history']" [queryParams]="historyQueryParams">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 1 0 8.94 10h-2.06A7 7 0 1 1 13 5v3l5-4-5-4v3Z" fill="currentColor"/><path d="M12 7v5l3 2 1-1.5-2.2-1.5V7Z" fill="currentColor"/></svg>
+            Order History
+          </a>
+          <span class="table-badge">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
+            {{ tableLabel }}
+          </span>
+        </div>
       </div>
 
       <div class="hero-main">
@@ -36,7 +42,7 @@
           </span>
           <div class="confirmation-heading">
             <p class="confirmation-brand">Raju Dhaba</p>
-            <h2 class="confirmation-title">Order Confirmed</h2>
+            <h2 class="confirmation-title">{{ whatsappConfirmed ? 'Order Confirmed' : 'Order Placed' }}</h2>
             <p class="confirmation-message">{{ orderMessage }}</p>
           </div>
           <div class="confirmation-meta">
@@ -45,8 +51,75 @@
             <span class="confirmation-phone">Order ID: #{{ order._id.slice(-8).toUpperCase() }}</span>
             <span class="confirmation-phone" *ngIf="billDate">Date: {{ billDate | date:'dd MMM yyyy, hh:mm a' }}</span>
             <span class="confirmation-phone bill-status" [ngClass]="billStatusClass()">Status: {{ billStatus }}</span>
+            <a class="confirmation-phone" [routerLink]="['/order-history']" [queryParams]="orderHistoryQueryParams(order)">View Order History</a>
           </div>
         </div>
+
+        <section class="whatsapp-step" *ngIf="!whatsappConfirmed" aria-label="Send order on WhatsApp">
+          <div class="whatsapp-step-copy">
+            <p class="whatsapp-step-kicker">Required step</p>
+            <h3 class="whatsapp-step-title">Send this order on WhatsApp</h3>
+            <p class="whatsapp-step-text">
+              Open WhatsApp, send the pre-filled order message, then confirm below. Your order is not confirmed until you send it.
+            </p>
+            <span class="whatsapp-step-state" [ngClass]="whatsappSent ? 'is-sent' : 'is-pending'">
+              {{ whatsappSent ? 'WhatsApp message recorded — confirm after sending' : 'WhatsApp message not sent yet' }}
+            </span>
+            <p class="whatsapp-error" *ngIf="whatsappError">{{ whatsappError }}</p>
+          </div>
+          <div class="whatsapp-step-actions">
+            <a
+              class="btn-whatsapp"
+              [href]="whatsappUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              (click)="markWhatsappSent()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.48 15.06L2.3 21.7l4.77-1.23A9.9 9.9 0 1 0 12.04 2Zm0 1.8a8.1 8.1 0 0 1 6.93 12.31l-.2.33.8 2.92-3-.79-.32.19A8.1 8.1 0 1 1 12.04 3.8Zm-3.7 3.9c-.2 0-.52.08-.79.38-.27.3-1.04 1.02-1.04 2.49 0 1.46 1.07 2.88 1.22 3.08.15.2 2.06 3.3 5.1 4.5 2.52.99 3.03.79 3.58.74.55-.05 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.5-.5-.67-.5Z"/></svg>
+              <span>Open WhatsApp Message</span>
+            </a>
+            <button type="button" class="btn-confirm-whatsapp" (click)="confirmWhatsappSent()" [disabled]="whatsappSubmitting">
+              {{ whatsappSubmitting ? 'Confirming...' : "I've sent the order on WhatsApp" }}
+            </button>
+          </div>
+        </section>
+
+        <section class="whatsapp-confirmed" *ngIf="whatsappConfirmed">
+          <span aria-hidden="true">✓</span>
+          <div>
+            <strong>WhatsApp confirmation received</strong>
+            <small *ngIf="whatsappConfirmedAt">Confirmed at {{ whatsappConfirmedAt | date:'dd MMM yyyy, hh:mm a' }}</small>
+            <small *ngIf="!whatsappConfirmedAt">Redirecting to your order history...</small>
+          </div>
+        </section>
+
+        <section class="order-tracker" *ngIf="whatsappConfirmed" aria-label="Live order status">
+          <div class="order-tracker-head">
+            <div>
+              <p class="tracker-kicker">Live order tracking</p>
+              <h3 class="tracker-title">{{ trackerMessage }}</h3>
+            </div>
+            <span class="tracker-live" *ngIf="trackerLive">Updating</span>
+            <span class="tracker-final" *ngIf="!trackerLive">Final status</span>
+          </div>
+          <ol class="tracker-steps">
+            <li
+              *ngFor="let step of orderFlow; let i = index"
+              class="tracker-step"
+              [ngClass]="trackerStepClass(i)">
+              <span class="tracker-dot" aria-hidden="true"></span>
+              <span class="tracker-label">{{ step }}</span>
+              <small class="tracker-time" *ngIf="statusTime(step) as changedAt">{{ changedAt | date:'hh:mm a' }}</small>
+            </li>
+          </ol>
+          <p class="tracker-cancelled" *ngIf="placedOrder?.status === 'Cancelled'">
+            This order was cancelled. Contact the counter if you need help.
+          </p>
+        </section>
+
+        <section class="tracker-locked" *ngIf="!whatsappConfirmed">
+          <p class="tracker-kicker">Live order tracking</p>
+          <strong>Confirm the WhatsApp message to see live status.</strong>
+        </section>
 
         <section class="bill-sheet" aria-label="Digital bill">
           <div class="bill-head">
@@ -121,7 +194,7 @@
 
         <div class="confirmation-actions">
           <a
-            *ngIf="whatsappUrl"
+            *ngIf="whatsappUrl && whatsappConfirmed"
             class="btn-whatsapp"
             [href]="whatsappUrl"
             target="_blank"

@@ -13,6 +13,8 @@ const orderRoutes = require("./routes/orderRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
 const invoiceRoutes = require("./routes/invoiceRoutes");
+const analyticsRoutes = require("./routes/analyticsRoutes");
+const favoriteRoutes = require("./routes/favoriteRoutes");
 const errorHandler = require("./middleware/errorMiddleware");
 const AppError = require("./utils/AppError");
 
@@ -70,6 +72,8 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/invoices", invoiceRoutes);
+app.use("/api/analytics", analyticsRoutes);
+app.use("/api/favorites", favoriteRoutes);
 
 app.use((req, res, next) => {
   next(new AppError(`Route not found: ${req.method} ${req.originalUrl}`, 404));

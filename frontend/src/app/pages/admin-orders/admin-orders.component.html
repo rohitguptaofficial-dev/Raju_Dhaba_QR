@@ -4,8 +4,8 @@
     <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
       <div>
         <p class="eyebrow mb-1">Admin</p>
-        <h1 class="title mb-1">Order Management</h1>
-        <p class="subtitle mb-0">Track orders, review items, and update status quickly.</p>
+        <h1 class="title mb-1">Order History</h1>
+        <p class="subtitle mb-0">Search saved orders, review details, and update status quickly.</p>
       </div>
       <button type="button" class="btn btn-refresh" (click)="loadOrders()" [disabled]="loading">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="vertical-align:-2px"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
@@ -44,18 +44,41 @@
       <div class="row g-2 align-items-end">
         <div class="col-12 col-md-4 col-lg-3">
           <label class="form-label mb-1" for="tableSearch">Search by table / order ID</label>
-          <input id="tableSearch" type="text" class="form-control" [(ngModel)]="searchTable" placeholder="e.g. 2 or order id" />
+          <input id="tableSearch" type="search" class="form-control" [(ngModel)]="searchTable" (ngModelChange)="onFilterChange()" placeholder="e.g. 2 or order id" />
         </div>
         <div class="col-12 col-md-4 col-lg-3">
-          <label class="form-label mb-1" for="customerSearch">Customer name / mobile</label>
-          <input id="customerSearch" type="text" class="form-control" [(ngModel)]="searchCustomer" (keyup.enter)="loadOrders()" placeholder="Name or phone" />
+          <label class="form-label mb-1" for="customerSearch">Customer / dish / mobile</label>
+          <input id="customerSearch" type="search" class="form-control" [(ngModel)]="searchCustomer" (ngModelChange)="onFilterChange()" (keyup.enter)="loadOrders()" placeholder="Name, dish or phone" />
         </div>
-        <div class="col-12 col-md-4 col-lg-2">
+        <div class="col-6 col-md-4 col-lg-2">
+          <label class="form-label mb-1" for="dateFrom">From date</label>
+          <input id="dateFrom" type="date" class="form-control" [(ngModel)]="dateFrom" (ngModelChange)="onFilterChange()" />
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+          <label class="form-label mb-1" for="dateTo">To date</label>
+          <input id="dateTo" type="date" class="form-control" [(ngModel)]="dateTo" (ngModelChange)="onFilterChange()" />
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
           <label class="form-label mb-1" for="statusFilter">Status</label>
-          <select id="statusFilter" class="form-select" [(ngModel)]="statusFilter">
+          <select id="statusFilter" class="form-select" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
             <option value="All">All statuses</option>
             <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
           </select>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+          <label class="form-label mb-1" for="orderCategoryFilter">Dish category</label>
+          <select id="orderCategoryFilter" class="form-select" [(ngModel)]="categoryFilter" (ngModelChange)="onFilterChange()">
+            <option value="All">All categories</option>
+            <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+          <label class="form-label mb-1" for="orderPriceMin">Min price</label>
+          <input id="orderPriceMin" type="number" min="0" class="form-control" [(ngModel)]="priceMin" (ngModelChange)="onFilterChange()" placeholder="0" />
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+          <label class="form-label mb-1" for="orderPriceMax">Max price</label>
+          <input id="orderPriceMax" type="number" min="0" class="form-control" [(ngModel)]="priceMax" (ngModelChange)="onFilterChange()" placeholder="Any" />
         </div>
         <div class="col-6 col-md-3 col-lg-2">
           <button type="button" class="btn btn-refresh w-100" (click)="loadOrders()" [disabled]="loading">Search</button>
@@ -63,10 +86,24 @@
         <div class="col-6 col-md-3 col-lg-2">
           <button type="button" class="btn btn-clear w-100" (click)="clearFilters()">Clear</button>
         </div>
-        <div class="col-12 col-lg-12 text-lg-end">
-          <div class="results-note">Showing {{ filteredOrders.length }} of {{ orders.length }}</div>
-        </div>
       </div>
+
+      <div class="filter-chip-row">
+        <button
+          type="button"
+          class="filter-chip"
+          *ngFor="let preset of pricePresets"
+          [class.active]="isPricePresetActive(preset)"
+          [attr.aria-pressed]="isPricePresetActive(preset)"
+          (click)="selectPricePreset(preset)">
+          {{ preset.label }}
+        </button>
+        <span class="results-note" aria-live="polite">
+          {{ searching ? 'Searching...' : 'Showing ' + filteredOrders.length + ' of ' + orders.length }}
+        </span>
+      </div>
+
+      <div *ngIf="filterError" class="filter-error" role="alert">{{ filterError }}</div>
     </div>
 
     <div *ngIf="error" class="alert alert-danger py-2">{{ error }}</div>
@@ -118,6 +155,9 @@
               </td>
               <td>
                 <span class="status-badge" [ngClass]="statusClass(order.status)">{{ order.status }}</span>
+                <div class="status-updated mt-1" *ngIf="order.statusChangedAt">
+                  Updated {{ order.statusChangedAt | date:'dd MMM, hh:mm a' }}
+                </div>
                 <div class="updating mt-1" *ngIf="isUpdating(order._id)">Saving...</div>
               </td>
               <td class="update-cell">
@@ -134,22 +174,16 @@
                     type="button"
                     class="btn btn-action btn-cancel"
                     *ngIf="order.status !== 'Completed' && order.status !== 'Cancelled'"
-                    (click)="setStatus(order, 'Cancelled')"
+                    (click)="cancelOrder(order)"
                     [disabled]="isUpdating(order._id)">
                     Cancel
                   </button>
                 </div>
                 <div class="status-actions mt-2">
+                  <button type="button" class="btn btn-action" (click)="openDetails(order)">View Details</button>
                   <button type="button" class="btn btn-action" (click)="printInvoice(order)">Print</button>
                   <button type="button" class="btn btn-action" (click)="downloadInvoice(order)">Download</button>
                 </div>
-                <select
-                  class="form-select form-select-sm status-select mt-2"
-                  [value]="order.status"
-                  (change)="onStatusChange(order, $event)"
-                  [disabled]="isUpdating(order._id)">
-                  <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
-                </select>
               </td>
             </tr>
           </tbody>
@@ -158,3 +192,10 @@
     </div>
   </div>
 </div>
+
+<app-order-details-dialog
+  *ngIf="selectedOrder"
+  [order]="selectedOrder"
+  title="Order History Details"
+  (closed)="closeDetails()">
+</app-order-details-dialog>

@@ -164,6 +164,7 @@
 .status-pending { background: var(--rd-orange-soft); color: var(--rd-orange-dark); }
 .status-accepted { background: var(--rd-info-soft); color: var(--rd-info); }
 .status-preparing { background: var(--rd-purple-soft); color: var(--rd-purple); }
+.status-ready { background: #e6f6ef; color: #1f7a5a; }
 .status-completed { background: var(--rd-success-soft); color: var(--rd-success); }
 .status-cancelled { background: var(--rd-danger-soft); color: var(--rd-danger); }
 
