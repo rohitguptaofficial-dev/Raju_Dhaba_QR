@@ -8,8 +8,8 @@
         {
             "type": "chrome",
             "request": "launch",
-            "name": "Launch Chrome against localhost",
-            "url": "http://localhost:8080",
+            "name": "Launch Chrome against deployed app",
+            "url": "https://raju-dhaba-qr-gn3j.vercel.app/",
             "webRoot": "${workspaceFolder}"
         }
     ]

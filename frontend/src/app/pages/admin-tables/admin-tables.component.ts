@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { environment } from '../../../environments/environment';
 import { AdminNavbarComponent } from '../../components/admin-navbar/admin-navbar.component';
 import { TableService } from '../../services/table.service';
 import { DiningTable, TablePayload } from '../../models/table.model';
@@ -40,7 +41,7 @@ export class AdminTablesComponent implements OnInit {
   }
 
   get menuBaseUrl(): string {
-    return `${window.location.origin}/menu`;
+    return `${environment.frontendUrl}/menu`;
   }
 
   get activeCount(): number {
