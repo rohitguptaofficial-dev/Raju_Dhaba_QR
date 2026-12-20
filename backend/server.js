@@ -23,7 +23,7 @@ const PORT = process.env.PORT || 5000;
 
 validateEnv();
 
-const allowedOrigin = process.env.CLIENT_ORIGIN;
+const allowedOrigin = "https://raju-dhaba-qr-gn3j.vercel.app/";
 app.use(
   cors({
     origin: allowedOrigin ? allowedOrigin.split(",").map((s) => s.trim()) : "*",
