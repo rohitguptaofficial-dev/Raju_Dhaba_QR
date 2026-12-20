@@ -26,7 +26,7 @@ validateEnv();
 const allowedOrigin = process.env.CLIENT_ORIGIN || "https://raju-dhaba-qr-gn3j.vercel.app";
 app.use(
   cors({
-    origin: allowedOrigin ? allowedOrigin.split(",").map((s) => s.trim()) : "*",
+    origin: allowedOrigin ? allowedOrigin.split(",").map((s) => s.trim().replace(/\/+$/, "")) : "*",
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
@@ -64,6 +64,15 @@ app.get("/api/network-info", (req, res) => {
     if (ip) break;
   }
   res.status(200).json({ ip: ip || "localhost" });
+});
+
+app.use("/api", async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.use("/api/menu", menuRoutes);
